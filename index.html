@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>VisionAI v14</title>
+  <title>VisionAI v15</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -46,6 +46,7 @@
       position: relative; width: 34px; height: 34px; border-radius: 50%;
       background: rgba(28,28,30,0.88); border: 1px solid rgba(255,255,255,0.18);
       color: #fff; font-size: 14px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
     }
     .icon-btn.active { background: #0A84FF; }
     .log-counter {
@@ -75,7 +76,7 @@
     }
     .scan-btn {
       background: #30D158; border: none; color: #000; font-size: 12px; font-weight: 700;
-      padding: 8px 12px; border-radius: 99px;
+      padding: 8px 12px; border-radius: 99px; cursor: pointer;
     }
 
     input[type="range"] { -webkit-appearance: none; flex: 1; height: 4px; background: rgba(255,255,255,0.28); border-radius: 99px; }
@@ -103,19 +104,18 @@
     .class-btn {
       position: relative; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.15);
       border-radius: 14px; padding: 8px 6px; color: #fff; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 3px; min-height: 82px;
+      align-items: center; justify-content: center; gap: 3px; min-height: 82px; cursor: pointer;
     }
-    .class-btn.training { background: rgba(10,132,255,0.5); border-color: #0A84FF; }
     .class-btn.add-btn { border-style: dashed; color: #0A84FF; }
-    .class-thumb { width: 30px; height: 30px; border-radius: 8px; object-fit: cover; margin-top: 6px; }
-    .class-ph { width: 30px; height: 30px; border-radius: 8px; background: rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; font-size: 13px; margin-top: 6px; }
-    .del-class { position: absolute; top: 4px; right: 6px; font-size: 12px; color: rgba(255,255,255,0.65); padding: 2px 5px; }
-    .hit-badge { position: absolute; top: 4px; left: 6px; font-size: 10px; font-weight: 700; color: #30D158; background: rgba(48,209,88,0.2); padding: 1px 5px; border-radius: 8px; }
-    .class-name { font-size: 12px; font-weight: 600; max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .class-count { font-size: 10px; color: rgba(255,255,255,0.6); }
-    .rename-link { font-size: 10px; color: #0A84FF; text-decoration: underline; padding: 2px 4px; }
+    .class-thumb { width: 30px; height: 30px; border-radius: 8px; object-fit: cover; margin-top: 6px; pointer-events: none; }
+    .class-ph { width: 30px; height: 30px; border-radius: 8px; background: rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; font-size: 13px; margin-top: 6px; pointer-events: none; }
+    .del-class { position: absolute; top: 2px; right: 4px; font-size: 12px; color: rgba(255,255,255,0.7); padding: 4px 6px; z-index: 5; }
+    .hit-badge { position: absolute; top: 4px; left: 6px; font-size: 10px; font-weight: 700; color: #30D158; background: rgba(48,209,88,0.2); padding: 1px 5px; border-radius: 8px; pointer-events: none; }
+    .class-name { font-size: 12px; font-weight: 600; max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+    .class-count { font-size: 10px; color: rgba(255,255,255,0.6); pointer-events: none; }
+    .rename-link { font-size: 10px; color: #0A84FF; text-decoration: underline; padding: 3px 6px; z-index: 5; }
     .footer { display: flex; gap: 8px; }
-    .sec-btn { flex: 1; padding: 10px 6px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.08); color: #fff; font-size: 12px; font-weight: 600; }
+    .sec-btn { flex: 1; padding: 10px 6px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.08); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; }
     .sec-btn.danger { color: #FF453A; }
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 80; display: none; align-items: flex-end; }
     .modal.open { display: flex; }
@@ -128,7 +128,6 @@
     .log-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; min-height: 130px; }
     .log-item { background: rgba(255,255,255,0.07); border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; }
 
-    /* Встроенный диалог ввода (замена prompt/confirm, которые блокируются в WebView) */
     #dialogBox {
       position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 95;
       display: none; align-items: center; justify-content: center; padding: 20px;
@@ -151,7 +150,7 @@
       <div class="reticle" id="reticle"></div>
 
       <div id="camBanner">
-        <div style="font-size:15px;font-weight:700;color:#30D158;">VisionAI v14 — Готов</div>
+        <div style="font-size:15px;font-weight:700;color:#30D158;">VisionAI v15 — Готов</div>
         <div style="font-size:12px;color:rgba(255,255,255,0.8);">
           Сделайте фото объекта камерой iPhone, затем нажмите на нужный класс внизу для обучения:
         </div>
@@ -162,23 +161,23 @@
       <div class="top-bar">
         <div class="badge">
           <span class="dot" id="statusDot"></span>
-          <span id="statusText">v14 Сделайте фото</span>
+          <span id="statusText">v15 Сделайте фото</span>
         </div>
         <div class="top-actions">
-          <button type="button" class="icon-btn active" onclick="toggleBeep()" id="beepBtn">🔔</button>
-          <button type="button" class="icon-btn" onclick="toggleVoice()" id="voiceBtn">🔇</button>
-          <button type="button" class="icon-btn" onclick="openLog()">📋<span class="log-counter" id="logCounter">0</span></button>
+          <button type="button" class="icon-btn active" id="beepBtn">🔔</button>
+          <button type="button" class="icon-btn" id="voiceBtn">🔇</button>
+          <button type="button" class="icon-btn" id="logBtn">📋<span class="log-counter" id="logCounter">0</span></button>
         </div>
       </div>
 
       <div class="cam-controls">
         <div class="zoom-pill">
           <span style="font-size:12px;">🔍</span>
-          <input type="range" id="zoomSlider" min="1" max="4" step="0.1" value="1" oninput="onZoom(this.value)" />
+          <input type="range" id="zoomSlider" min="1" max="4" step="0.1" value="1" />
           <span class="zoom-label" id="zoomVal">1.0x</span>
         </div>
         <label class="snap-pill" for="camPhotoInput">📸 Новое фото</label>
-        <button type="button" class="scan-btn" onclick="runStep(true)">🔍 Анализ</button>
+        <button type="button" class="scan-btn" id="scanBtn">🔍 Анализ</button>
       </div>
     </div>
 
@@ -197,7 +196,7 @@
         </div>
         <div class="thresh-row">
           <span>Порог: <strong style="color:#fff" id="threshVal">80%</strong></span>
-          <input type="range" id="threshSlider" min="55" max="96" step="1" value="80" oninput="onThresh(this.value)" onchange="saveState()" />
+          <input type="range" id="threshSlider" min="55" max="96" step="1" value="80" />
         </div>
       </div>
 
@@ -209,38 +208,36 @@
       <div class="classes-grid" id="classesGrid"></div>
 
       <div class="footer">
-        <button type="button" class="sec-btn" onclick="exportModel()">💾 Экспорт</button>
+        <button type="button" class="sec-btn" id="exportBtn">💾 Экспорт</button>
         <label class="sec-btn" style="text-align:center;" for="fileInput">📂 Загрузить</label>
-        <button type="button" class="sec-btn danger" onclick="resetAll()">🗑 Сброс</button>
+        <button type="button" class="sec-btn danger" id="resetBtn">🗑 Сброс</button>
         <input type="file" id="fileInput" accept=".json" style="display:none" />
       </div>
     </div>
   </div>
 
-  <!-- Журнал -->
   <div class="modal" id="logModal">
     <div class="modal-sheet">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <div style="font-size:18px;font-weight:700;">Счетчик и журнал</div>
-        <button type="button" class="icon-btn" onclick="closeLog()">✕</button>
+        <button type="button" class="icon-btn" id="closeLogBtn">✕</button>
       </div>
       <div class="stats-strip" id="statsStrip"></div>
       <div class="log-list" id="logList"></div>
       <div class="footer">
-        <button type="button" class="sec-btn" onclick="downloadCSV()">📊 Скачать CSV</button>
-        <button type="button" class="sec-btn danger" onclick="clearLogs()">🧹 Очистить</button>
+        <button type="button" class="sec-btn" id="csvBtn">📊 Скачать CSV</button>
+        <button type="button" class="sec-btn danger" id="clearLogBtn">🧹 Очистить</button>
       </div>
     </div>
   </div>
 
-  <!-- Встроенный ввод текста (без блокируемого prompt) -->
   <div id="dialogBox">
     <div class="dialog-card">
       <div style="font-size:16px;font-weight:700;" id="dialogTitle">Название класса</div>
       <input type="text" class="dialog-input" id="dialogInput" placeholder="Например: Кружка" />
       <div class="footer">
-        <button type="button" class="sec-btn" onclick="closeDialog()">Отмена</button>
-        <button type="button" class="sec-btn" style="background:#0A84FF;border-color:#0A84FF;" onclick="confirmDialog()">Сохранить</button>
+        <button type="button" class="sec-btn" id="dialogCancelBtn">Отмена</button>
+        <button type="button" class="sec-btn" style="background:#0A84FF;border-color:#0A84FF;" id="dialogSaveBtn">Сохранить</button>
       </div>
     </div>
   </div>
@@ -260,6 +257,7 @@
     var threshSlider = document.getElementById('threshSlider');
     var threshVal = document.getElementById('threshVal');
     var threshMarker = document.getElementById('threshMarker');
+    var zoomSlider = document.getElementById('zoomSlider');
     var zoomVal = document.getElementById('zoomVal');
     var classesGrid = document.getElementById('classesGrid');
     var dbStatus = document.getElementById('dbStatus');
@@ -319,6 +317,9 @@
       closeDialog();
       if (val && cb) cb(val);
     }
+
+    document.getElementById('dialogCancelBtn').addEventListener('click', closeDialog);
+    document.getElementById('dialogSaveBtn').addEventListener('click', confirmDialog);
 
     camPhotoInput.addEventListener('change', function(e) {
       var file = e.target.files[0];
@@ -538,50 +539,68 @@
     }
 
     function renderClasses() {
-      var html = '';
+      classesGrid.innerHTML = '';
       for (var i = 0; i < classes.length; i++) {
-        var cls = classes[i];
-        html += '<div class="class-btn" onclick="trainClass(' + cls.id + ')">' +
-          (!cls.isBg ? '<span class="hit-badge">x' + (cls.hits || 0) + '</span>' : '') +
-          (!cls.isBg ? '<span class="del-class" onclick="event.stopPropagation();deleteClass(' + cls.id + ')">✕</span>' : '') +
-          (cls.thumb ? '<img class="class-thumb" src="' + cls.thumb + '" />' : '<div class="class-ph">' + (cls.isBg ? '🖼' : '📷') + '</div>') +
-          '<span class="class-name">' + cls.name + '</span>' +
-          '<span class="class-count">' + cls.count + ' кадров</span>' +
-          '<span class="rename-link" onclick="event.stopPropagation();renameClass(' + cls.id + ')">изменить</span>' +
-        '</div>';
+        (function(cls) {
+          var btn = document.createElement('div');
+          btn.className = 'class-btn';
+          btn.innerHTML =
+            (!cls.isBg ? '<span class="hit-badge">x' + (cls.hits || 0) + '</span>' : '') +
+            (!cls.isBg ? '<span class="del-class" data-action="del">✕</span>' : '') +
+            (cls.thumb ? '<img class="class-thumb" src="' + cls.thumb + '" />' : '<div class="class-ph">' + (cls.isBg ? '🖼' : '📷') + '</div>') +
+            '<span class="class-name">' + cls.name + '</span>' +
+            '<span class="class-count">' + cls.count + ' кадров</span>' +
+            '<span class="rename-link" data-action="ren">изменить</span>';
+
+          btn.addEventListener('click', function(e) {
+            var act = e.target.getAttribute('data-action');
+            if (act === 'del') {
+              deleteClass(cls.id);
+            } else if (act === 'ren') {
+              renameClass(cls.id);
+            } else {
+              trainClass(cls.id);
+            }
+          });
+          classesGrid.appendChild(btn);
+        })(classes[i]);
       }
-      html += '<div class="class-btn add-btn" onclick="addNewClass()">' +
-        '<span style="font-size:22px;">+</span>' +
-        '<span style="font-size:12px;font-weight:600;">Добавить</span>' +
-      '</div>';
-      classesGrid.innerHTML = html;
+
+      var add = document.createElement('div');
+      add.className = 'class-btn add-btn';
+      add.innerHTML = '<span style="font-size:22px;">+</span><span style="font-size:12px;font-weight:600;">Добавить</span>';
+      add.addEventListener('click', addNewClass);
+      classesGrid.appendChild(add);
     }
 
-    function onZoom(val) {
-      zoom = Number(val);
+    zoomSlider.addEventListener('input', function() {
+      zoom = Number(this.value);
       zoomVal.textContent = zoom.toFixed(1) + 'x';
       stillImg.style.transform = 'scale(' + zoom + ')';
       if (hasPhoto && samples.length > 0) runStep(false);
-    }
+    });
 
-    function onThresh(val) {
-      threshold = Number(val);
+    threshSlider.addEventListener('input', function() {
+      threshold = Number(this.value);
       threshVal.textContent = threshold + '%';
       threshMarker.style.left = threshold + '%';
-    }
+    });
+    threshSlider.addEventListener('change', saveState);
 
-    function toggleBeep() {
+    document.getElementById('scanBtn').addEventListener('click', function() { runStep(true); });
+
+    beepBtn.addEventListener('click', function() {
       beepOn = !beepOn;
       beepBtn.textContent = beepOn ? '🔔' : '🔕';
       beepBtn.classList.toggle('active', beepOn);
       if (beepOn) beep();
-    }
+    });
 
-    function toggleVoice() {
+    voiceBtn.addEventListener('click', function() {
       voiceOn = !voiceOn;
       voiceBtn.textContent = voiceOn ? '🔊' : '🔇';
       voiceBtn.classList.toggle('active', voiceOn);
-    }
+    });
 
     function renderStats() {
       var targets = classes.filter(function(c) { return !c.isBg; });
@@ -600,15 +619,15 @@
         : logs.map(function(l) { return '<div class="log-item"><div><div style="font-weight:600;font-size:14px">' + l.label + ' #' + l.num + '</div><div style="font-size:11px;color:rgba(255,255,255,0.5)">' + l.date + ' ' + l.time + '</div></div><div style="color:#30D158;font-weight:700">' + l.conf + '%</div></div>'; }).join('');
     }
 
-    function openLog() { renderLogs(); logModal.classList.add('open'); }
-    function closeLog() { logModal.classList.remove('open'); }
+    document.getElementById('logBtn').addEventListener('click', function() { renderLogs(); logModal.classList.add('open'); });
+    document.getElementById('closeLogBtn').addEventListener('click', function() { logModal.classList.remove('open'); });
 
-    function clearLogs() {
+    document.getElementById('clearLogBtn').addEventListener('click', function() {
       logs = []; classes.forEach(function(c) { c.hits = 0; });
       renderClasses(); renderLogs(); saveState();
-    }
+    });
 
-    function downloadCSV() {
+    document.getElementById('csvBtn').addEventListener('click', function() {
       if (!logs.length) return;
       var csv = '﻿Дата;Время;Объект;Номер;Уверенность
 ' + logs.map(function(l) { return l.date + ';' + l.time + ';"' + l.label + '";' + l.num + ';' + l.conf + '%'; }).join('
@@ -616,26 +635,26 @@
       var a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
       a.download = 'vision-ai-report.csv'; a.click();
-    }
+    });
 
-    function resetAll() {
+    document.getElementById('resetBtn').addEventListener('click', function() {
       samples = []; logs = [];
       classes.forEach(function(c) { c.count = 0; c.hits = 0; c.thumb = ''; });
       predLabel.textContent = 'Сброшено. Нажмите на класс для обучения'; predConf.textContent = '0%'; predBar.style.width = '0%';
       predThumb.style.display = 'none';
       renderClasses(); renderLogs(); saveState();
-    }
+    });
 
     function saveState() {
       try {
-        localStorage.setItem('vision_ai_local_v14', JSON.stringify({ classes: classes, samples: samples, nextId: nextId, logs: logs, threshold: threshold }));
+        localStorage.setItem('vision_ai_local_v15', JSON.stringify({ classes: classes, samples: samples, nextId: nextId, logs: logs, threshold: threshold }));
         dbStatus.textContent = 'Сохранено ✓';
       } catch (e) { dbStatus.textContent = 'Память заполнена'; }
     }
 
     function loadState() {
       try {
-        var raw = localStorage.getItem('vision_ai_local_v14');
+        var raw = localStorage.getItem('vision_ai_local_v15');
         if (!raw) return;
         var d = JSON.parse(raw);
         if (d.classes) classes = d.classes;
@@ -647,11 +666,11 @@
       } catch (e) {}
     }
 
-    function exportModel() {
+    document.getElementById('exportBtn').addEventListener('click', function() {
       var a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify({ classes: classes, samples: samples, nextId: nextId, threshold: threshold })], { type: 'application/json' }));
-      a.download = 'vision-ai-v14.json'; a.click();
-    }
+      a.download = 'vision-ai-v15.json'; a.click();
+    });
 
     document.getElementById('fileInput').addEventListener('change', function(e) {
       var f = e.target.files[0]; if (!f) return;
