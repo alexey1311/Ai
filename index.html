@@ -1,0 +1,1628 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="VisionAI Ultra" />
+  <link rel="manifest" href="manifest.json" />
+  <title>VisionAI Ultra — Карманная нейросеть</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/knn-classifier@1.2.4/dist/knn-classifier.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #000000;
+      --glass: rgba(28, 28, 30, 0.74);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --accent: #0A84FF;
+      --green: #30D158;
+      --orange: #FF9F0A;
+      --purple: #BF5AF2;
+      --pink: #FF375F;
+      --teal: #64D2FF;
+      --red: #FF453A;
+      --text: #FFFFFF;
+      --subtext: rgba(235, 235, 245, 0.6);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .camera-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      background: #111;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(1);
+      transform-origin: center center;
+      transition: transform 0.1s ease-out;
+    }
+
+    .top-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: calc(env(safe-area-inset-top, 16px) + 10px) 12px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.84), transparent);
+      z-index: 10;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      padding: 6px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--orange);
+      animation: pulse 1.4s infinite;
+    }
+
+    .dot.ready {
+      background: var(--green);
+      animation: none;
+    }
+
+    .dot.paused {
+      background: var(--orange);
+      animation: none;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      color: #fff;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .icon-btn.torch-on {
+      background: var(--orange);
+      border-color: var(--orange);
+      color: #000;
+    }
+
+    .log-counter {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      background: var(--red);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 99px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .reticle {
+      position: absolute;
+      top: 32%;
+      left: 50%;
+      width: 195px;
+      height: 195px;
+      transform: translate(-50%, -50%);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      border-radius: 28px;
+      pointer-events: none;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.18);
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .reticle.detected {
+      border-color: var(--green);
+      border-width: 2.5px;
+      transform: translate(-50%, -50%) scale(1.03);
+    }
+
+    /* Плавающая панель управления сканером (Зум + Режим триггера) */
+    .cam-controls-bar {
+      position: absolute;
+      bottom: 28px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      z-index: 12;
+    }
+
+    .zoom-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      padding: 6px 12px;
+      border-radius: 99px;
+      flex: 1;
+      max-width: 220px;
+    }
+
+    .zoom-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--orange);
+      min-width: 32px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mode-pill {
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 99px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .mode-pill.manual {
+      background: rgba(255, 159, 10, 0.25);
+      border-color: var(--orange);
+      color: var(--orange);
+    }
+
+    .scan-trigger-btn {
+      background: var(--accent);
+      border: none;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 99px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(10, 132, 255, 0.45);
+      display: none;
+      white-space: nowrap;
+    }
+
+    .scan-trigger-btn:active {
+      transform: scale(0.94);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 99px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+
+    .bottom-sheet {
+      position: relative;
+      background: rgba(18, 18, 20, 0.95);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      border-top: 1px solid var(--glass-border);
+      border-radius: 26px 26px 0 0;
+      margin-top: -20px;
+      padding: 12px 14px calc(env(safe-area-inset-bottom, 14px) + 10px);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      max-height: 62dvh;
+    }
+
+    .prediction-card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      padding: 10px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .pred-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pred-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .pred-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--glass-border);
+      display: none;
+      flex-shrink: 0;
+    }
+
+    .pred-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pred-conf {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--green);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .progress-track {
+      position: relative;
+      width: 100%;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      border-radius: 99px;
+      transition: width 0.12s ease-out;
+    }
+
+    .threshold-marker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #fff;
+      opacity: 0.85;
+      left: 85%;
+    }
+
+    .threshold-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-top: 2px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .threshold-text {
+      font-size: 11px;
+      color: var(--subtext);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .threshold-text strong {
+      color: #fff;
+    }
+
+    .hint-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--subtext);
+    }
+
+    .db-status {
+      font-size: 11px;
+      color: var(--teal);
+    }
+
+    .classes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      overflow-y: auto;
+      max-height: 175px;
+      padding-right: 2px;
+    }
+
+    .class-btn {
+      position: relative;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 8px 6px;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.15s;
+      min-height: 82px;
+      overflow: hidden;
+    }
+
+    .class-btn:active {
+      transform: scale(0.95);
+    }
+
+    .class-btn.training {
+      background: rgba(10, 132, 255, 0.45);
+      border-color: var(--accent);
+    }
+
+    .class-btn.add-btn {
+      border-style: dashed;
+      border-color: rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--accent);
+    }
+
+    /* Миниатюра фото-эталона на карточке класса */
+    .class-thumb {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      margin-top: 6px;
+    }
+
+    .class-thumb-placeholder {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px dashed rgba(255, 255, 255, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      color: var(--subtext);
+      margin-top: 6px;
+    }
+
+    .del-class {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.5);
+      padding: 2px 4px;
+      z-index: 2;
+    }
+
+    .hit-badge {
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--green);
+      background: rgba(48, 209, 88, 0.18);
+      padding: 1px 5px;
+      border-radius: 8px;
+      font-variant-numeric: tabular-nums;
+      z-index: 2;
+    }
+
+    .class-name {
+      font-size: 12px;
+      font-weight: 600;
+      max-width: 92px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .class-count {
+      font-size: 10px;
+      color: var(--subtext);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rename-link {
+      font-size: 10px;
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    .footer-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .secondary-btn {
+      flex: 1;
+      padding: 10px 6px;
+      border-radius: 14px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.07);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .secondary-btn.danger {
+      color: var(--red);
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      z-index: 80;
+      display: none;
+      align-items: flex-end;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-height: 84dvh;
+      background: #1C1C1E;
+      border-top: 1px solid var(--glass-border);
+      border-radius: 26px 26px 0 0;
+      padding: 18px 16px calc(env(safe-area-inset-bottom, 16px) + 16px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .stats-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .stat-chip {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      min-width: 98px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .stat-chip-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-chip-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      object-fit: cover;
+    }
+
+    .stat-chip-name {
+      font-size: 11px;
+      color: var(--subtext);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 95px;
+    }
+
+    .stat-chip-val {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--green);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .log-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 150px;
+    }
+
+    .log-item {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .log-item-name {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .log-item-meta {
+      font-size: 12px;
+      color: var(--subtext);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .loader-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(16px);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      gap: 14px;
+    }
+
+    .spinner {
+      width: 42px;
+      height: 42px;
+      border: 3.5px solid rgba(255, 255, 255, 0.15);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="loader-overlay" id="loader">
+    <div class="spinner"></div>
+    <div style="font-size: 18px; font-weight: 700;">Загрузка нейросети MobileNet…</div>
+    <div style="font-size: 13px; color: var(--subtext); max-width: 280px;">
+      Веса модели загружаются локально в память смартфона.
+    </div>
+  </div>
+
+  <div class="camera-wrap">
+    <video id="webcam" autoplay playsinline muted></video>
+    <div class="reticle" id="reticle"></div>
+
+    <div class="top-bar">
+      <div class="badge">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Инициализация...</span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="torchBtn" title="Фонарик">🔦</button>
+        <button class="icon-btn" id="beepBtn" title="Звуковой сигнал и вибро">🔔</button>
+        <button class="icon-btn" id="voiceBtn" title="Озвучка голосом">🔇</button>
+        <button class="icon-btn" id="logBtn" title="Счетчики и журнал">
+          📋
+          <span class="log-counter" id="logCounter">0</span>
+        </button>
+        <button class="icon-btn" id="flipCamBtn" title="Переключить камеру">🔄</button>
+      </div>
+    </div>
+
+    <!-- Зум + переключение режима Авто / По нажатию (ручной триггер) -->
+    <div class="cam-controls-bar">
+      <div class="zoom-pill">
+        <span style="font-size:12px;">🔍</span>
+        <input type="range" id="zoomSlider" min="1" max="4" step="0.1" value="1" />
+        <span class="zoom-label" id="zoomValue">1.0×</span>
+      </div>
+      <button class="mode-pill" id="scanModeBtn" title="Режим работы сканера">⚡ Авто</button>
+      <button class="scan-trigger-btn" id="manualTriggerBtn">📸 Скан</button>
+    </div>
+  </div>
+
+  <div class="bottom-sheet">
+    <div class="prediction-card">
+      <div class="pred-header">
+        <div class="pred-left">
+          <img class="pred-thumb" id="predThumb" alt="" />
+          <div class="pred-title" id="predLabel">Ожидание примеров</div>
+        </div>
+        <div class="pred-conf" id="predConf">0%</div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="predBar"></div>
+        <div class="threshold-marker" id="thresholdMarker"></div>
+      </div>
+      <div class="threshold-row">
+        <span class="threshold-text">Порог срабатывания: <strong id="thresholdVal">85%</strong></span>
+        <input type="range" id="thresholdSlider" min="60" max="98" step="1" value="85" />
+      </div>
+    </div>
+
+    <div class="hint-row">
+      <span>Удерживайте кнопку класса для обучения и фото-эталона</span>
+      <span class="db-status" id="dbStatus">IndexedDB: готов</span>
+    </div>
+
+    <div class="classes-grid" id="classesGrid"></div>
+
+    <div class="footer-actions">
+      <button class="secondary-btn" id="exportBtn">💾 Экспорт</button>
+      <button class="secondary-btn" id="importBtn">📂 Загрузить</button>
+      <button class="secondary-btn danger" id="resetBtn">🗑 Сброс</button>
+      <input type="file" id="fileInput" accept=".json" style="display:none" />
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="logModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">Счетчик и журнал</div>
+        <button class="icon-btn" id="closeLogBtn">✕</button>
+      </div>
+      <div class="stats-strip" id="statsStrip"></div>
+      <div class="log-list" id="logList">
+        <div style="text-align:center;color:var(--subtext);padding:32px 0;font-size:13px;">
+          Событий пока нет. Наведите камеру на обученный объект.
+        </div>
+      </div>
+      <div class="footer-actions">
+        <button class="secondary-btn" id="exportCsvBtn">📊 Скачать CSV</button>
+        <button class="secondary-btn danger" id="clearLogBtn">🧹 Сброс счетчика</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const video = document.getElementById('webcam');
+    const loader = document.getElementById('loader');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const predLabel = document.getElementById('predLabel');
+    const predThumb = document.getElementById('predThumb');
+    const predConf = document.getElementById('predConf');
+    const predBar = document.getElementById('predBar');
+    const thresholdMarker = document.getElementById('thresholdMarker');
+    const thresholdSlider = document.getElementById('thresholdSlider');
+    const thresholdVal = document.getElementById('thresholdVal');
+    const reticle = document.getElementById('reticle');
+    const voiceBtn = document.getElementById('voiceBtn');
+    const beepBtn = document.getElementById('beepBtn');
+    const flipCamBtn = document.getElementById('flipCamBtn');
+    const torchBtn = document.getElementById('torchBtn');
+    const zoomSlider = document.getElementById('zoomSlider');
+    const zoomValue = document.getElementById('zoomValue');
+    const scanModeBtn = document.getElementById('scanModeBtn');
+    const manualTriggerBtn = document.getElementById('manualTriggerBtn');
+    const classesGrid = document.getElementById('classesGrid');
+    const dbStatus = document.getElementById('dbStatus');
+
+    const logBtn = document.getElementById('logBtn');
+    const logModal = document.getElementById('logModal');
+    const closeLogBtn = document.getElementById('closeLogBtn');
+    const logList = document.getElementById('logList');
+    const logCounter = document.getElementById('logCounter');
+    const statsStrip = document.getElementById('statsStrip');
+
+    // Canvas для обрезки под зум
+    const cropCanvas = document.createElement('canvas');
+    cropCanvas.width = 224;
+    cropCanvas.height = 224;
+    const cropCtx = cropCanvas.getContext('2d');
+
+    // Canvas для создания компактной миниатюры фото-эталона (96x96 JPEG)
+    const thumbCanvas = document.createElement('canvas');
+    thumbCanvas.width = 96;
+    thumbCanvas.height = 96;
+    const thumbCtx = thumbCanvas.getContext('2d');
+
+    let net = null;
+    let classifier = null;
+    let facingMode = 'environment';
+    let currentStream = null;
+    let videoTrack = null;
+    let torchEnabled = false;
+    let hardwareZoomSupported = false;
+    let currentZoom = 1.0;
+    let confidenceThreshold = 85;
+
+    // Режимы сканирования: 'auto' (непрерывный), 'single' (автопауза после находки), 'manual' (по кнопке Скан)
+    let scanMode = 'auto';
+    let scanPaused = false;
+
+    let trainingClassId = null;
+    let trainInterval = null;
+    let voiceEnabled = false;
+    let beepEnabled = true;
+    let audioCtx = null;
+
+    let activeClassId = null;
+    let lastTriggerTime = 0;
+
+    // { id, name, count, hits, thumb (dataURL), isBackground }
+    let classes = [
+      { id: 0, name: 'Фон / Пусто', count: 0, hits: 0, thumb: '', isBackground: true },
+      { id: 1, name: 'Объект 1', count: 0, hits: 0, thumb: '', isBackground: false },
+      { id: 2, name: 'Объект 2', count: 0, hits: 0, thumb: '', isBackground: false }
+    ];
+    let nextClassId = 3;
+    let detectionLogs = [];
+
+    // --- Создание миниатюры-эталона из текущего кадра ---
+    function captureThumbnailDataURL() {
+      try {
+        const vw = video.videoWidth || 640;
+        const vh = video.videoHeight || 480;
+        const zoom = hardwareZoomSupported ? 1 : currentZoom;
+        const sw = Math.min(vw, vh) / zoom;
+        const sh = sw;
+        const sx = (vw - sw) / 2;
+        const sy = (vh - sh) / 2;
+
+        thumbCtx.save();
+        if (facingMode === 'user') {
+          thumbCtx.translate(96, 0);
+          thumbCtx.scale(-1, 1);
+        }
+        thumbCtx.drawImage(video, sx, sy, sw, sh, 0, 0, 96, 96);
+        thumbCtx.restore();
+        return thumbCanvas.toDataURL('image/jpeg', 0.72);
+      } catch (_) {
+        return '';
+      }
+    }
+
+    // --- Управление режимами сканирования (Авто / Автопауза / Ручной триггер) ---
+    function updateScanModeUI() {
+      scanPaused = false;
+      statusDot.className = 'dot ready';
+
+      if (scanMode === 'auto') {
+        scanModeBtn.textContent = '⚡ Авто';
+        scanModeBtn.classList.remove('manual');
+        manualTriggerBtn.style.display = 'none';
+        statusText.textContent = 'MobileNet готов';
+      } else if (scanMode === 'single') {
+        scanModeBtn.textContent = '⏸ Автопауза';
+        scanModeBtn.classList.add('manual');
+        manualTriggerBtn.style.display = 'none';
+        statusText.textContent = 'Жду объект…';
+      } else {
+        scanModeBtn.textContent = '🎯 Ручной';
+        scanModeBtn.classList.add('manual');
+        manualTriggerBtn.style.display = 'inline-block';
+        manualTriggerBtn.textContent = '📸 Скан';
+        statusText.textContent = 'Ручной режим';
+      }
+    }
+
+    scanModeBtn.addEventListener('click', () => {
+      if (scanMode === 'auto') scanMode = 'single';
+      else if (scanMode === 'single') scanMode = 'manual';
+      else scanMode = 'auto';
+      activeClassId = null;
+      updateScanModeUI();
+    });
+
+    manualTriggerBtn.addEventListener('click', async () => {
+      if (scanMode === 'single' && scanPaused) {
+        // Продолжить сканирование после автопаузы
+        scanPaused = false;
+        activeClassId = null;
+        reticle.classList.remove('detected');
+        manualTriggerBtn.style.display = 'none';
+        statusDot.className = 'dot ready';
+        statusText.textContent = 'Жду объект…';
+        return;
+      }
+
+      if (scanMode === 'manual') {
+        await runSingleInference(true);
+      }
+    });
+
+    // --- Звуковой сигнал (Web Audio API) и виброотклик ---
+    function playBeepFeedback() {
+      if (!beepEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1320, audioCtx.currentTime + 0.09);
+
+        gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.12);
+      } catch (_) {}
+
+      if (navigator.vibrate) {
+        navigator.vibrate(45);
+      }
+    }
+
+    function updateBeepBtnUI() {
+      beepBtn.textContent = beepEnabled ? '🔔' : '🔕';
+      beepBtn.classList.toggle('active', beepEnabled);
+    }
+
+    beepBtn.addEventListener('click', () => {
+      beepEnabled = !beepEnabled;
+      updateBeepBtnUI();
+      if (beepEnabled) playBeepFeedback();
+      saveToIndexedDB();
+    });
+
+    // --- IndexedDB ---
+    const DB_NAME = 'VisionAIProDB';
+    const DB_VERSION = 1;
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('state')) {
+            db.createObjectStore('state');
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveToIndexedDB() {
+      try {
+        dbStatus.textContent = 'Сохранение…';
+        const datasetObj = serializeDataset();
+        const db = await openDB();
+        const tx = db.transaction('state', 'readwrite');
+        const store = tx.objectStore('state');
+        store.put({
+          classes,
+          nextClassId,
+          dataset: datasetObj,
+          logs: detectionLogs,
+          threshold: confidenceThreshold,
+          beepEnabled
+        }, 'currentModel');
+        tx.oncomplete = () => {
+          dbStatus.textContent = 'Автосохранено ✓';
+        };
+      } catch (e) {
+        dbStatus.textContent = 'Ошибка БД';
+      }
+    }
+
+    async function loadFromIndexedDB() {
+      try {
+        const db = await openDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction('state', 'readonly');
+          const store = tx.objectStore('state');
+          const req = store.get('currentModel');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function serializeDataset() {
+      if (!classifier || classifier.getNumClasses() === 0) return {};
+      const dataset = classifier.getClassifierDataset();
+      const datasetObj = {};
+      Object.keys(dataset).forEach(key => {
+        datasetObj[key] = {
+          data: Array.from(dataset[key].dataSync()),
+          shape: dataset[key].shape
+        };
+      });
+      return datasetObj;
+    }
+
+    function applySerializedDataset(datasetObj) {
+      classifier.clearAllClasses();
+      const tensorObj = {};
+      Object.keys(datasetObj).forEach(key => {
+        const item = datasetObj[key];
+        if (item && item.data && item.data.length > 0) {
+          tensorObj[key] = tf.tensor(item.data, item.shape);
+        }
+      });
+      if (Object.keys(tensorObj).length > 0) {
+        classifier.setClassifierDataset(tensorObj);
+      }
+    }
+
+    // --- Порог срабатывания ---
+    function updateThresholdUI(val) {
+      confidenceThreshold = Number(val);
+      thresholdSlider.value = confidenceThreshold;
+      thresholdVal.textContent = `${confidenceThreshold}%`;
+      thresholdMarker.style.left = `${confidenceThreshold}%`;
+    }
+
+    thresholdSlider.addEventListener('input', (e) => {
+      updateThresholdUI(e.target.value);
+    });
+
+    thresholdSlider.addEventListener('change', () => {
+      saveToIndexedDB();
+    });
+
+    // --- Рендер динамической сетки классов с фото-эталонами ---
+    function renderClasses() {
+      classesGrid.innerHTML = '';
+
+      classes.forEach(cls => {
+        const hits = cls.hits || 0;
+        const btn = document.createElement('div');
+        btn.className = 'class-btn';
+        btn.dataset.id = cls.id;
+
+        const thumbHtml = cls.thumb
+          ? `<img class="class-thumb" src="${cls.thumb}" alt="" />`
+          : `<div class="class-thumb-placeholder">${cls.isBackground ? '🖼' : '📷'}</div>`;
+
+        btn.innerHTML = `
+          ${!cls.isBackground ? `<span class="hit-badge" id="hits-${cls.id}">×${hits}</span>` : ''}
+          ${!cls.isBackground ? `<span class="del-class" data-del="${cls.id}">✕</span>` : ''}
+          ${thumbHtml}
+          <span class="class-name">${escapeHtml(cls.name)}</span>
+          <span class="class-count" id="count-${cls.id}">${cls.count} кадров</span>
+          <span class="rename-link" data-rename="${cls.id}">переименовать</span>
+        `;
+
+        const startTrain = (e) => {
+          if (e.target.dataset.rename !== undefined || e.target.dataset.del !== undefined) return;
+          e.preventDefault();
+          trainingClassId = cls.id;
+          btn.classList.add('training');
+
+          // Захватываем фото-эталон при обучении
+          const shot = captureThumbnailDataURL();
+          if (shot) {
+            cls.thumb = shot;
+            const imgEl = btn.querySelector('.class-thumb');
+            const phEl = btn.querySelector('.class-thumb-placeholder');
+            if (imgEl) {
+              imgEl.src = shot;
+            } else if (phEl) {
+              const newImg = document.createElement('img');
+              newImg.className = 'class-thumb';
+              newImg.src = shot;
+              phEl.replaceWith(newImg);
+            }
+          }
+
+          addExample(cls.id);
+          trainInterval = setInterval(() => addExample(cls.id), 110);
+        };
+
+        const stopTrain = () => {
+          if (trainingClassId === null) return;
+          clearInterval(trainInterval);
+          btn.classList.remove('training');
+          trainingClassId = null;
+          renderStatsStrip();
+          saveToIndexedDB();
+        };
+
+        btn.addEventListener('touchstart', startTrain, { passive: false });
+        btn.addEventListener('touchend', stopTrain);
+        btn.addEventListener('touchcancel', stopTrain);
+        btn.addEventListener('mousedown', startTrain);
+        btn.addEventListener('mouseup', stopTrain);
+        btn.addEventListener('mouseleave', stopTrain);
+
+        classesGrid.appendChild(btn);
+      });
+
+      const addBtn = document.createElement('div');
+      addBtn.className = 'class-btn add-btn';
+      addBtn.innerHTML = `
+        <span style="font-size:24px;line-height:1;">＋</span>
+        <span style="font-size:12px;font-weight:600;">Добавить класс</span>
+      `;
+      addBtn.addEventListener('click', () => {
+        const name = prompt('Название нового класса:', `Объект ${classes.length}`);
+        if (name && name.trim()) {
+          classes.push({
+            id: nextClassId++,
+            name: name.trim(),
+            count: 0,
+            hits: 0,
+            thumb: '',
+            isBackground: false
+          });
+          renderClasses();
+          renderStatsStrip();
+          saveToIndexedDB();
+        }
+      });
+      classesGrid.appendChild(addBtn);
+    }
+
+    classesGrid.addEventListener('click', (e) => {
+      if (e.target.dataset.rename !== undefined) {
+        e.stopPropagation();
+        const id = Number(e.target.dataset.rename);
+        const cls = classes.find(c => c.id === id);
+        if (!cls) return;
+        const nextName = prompt('Введите название объекта:', cls.name);
+        if (nextName && nextName.trim()) {
+          cls.name = nextName.trim();
+          renderClasses();
+          renderStatsStrip();
+          saveToIndexedDB();
+        }
+      } else if (e.target.dataset.del !== undefined) {
+        e.stopPropagation();
+        const id = Number(e.target.dataset.del);
+        if (classes.length <= 2) {
+          alert('Должно остаться минимум 2 класса.');
+          return;
+        }
+        classes = classes.filter(c => c.id !== id);
+        try {
+          classifier.clearClass(id);
+        } catch (_) {}
+        renderClasses();
+        renderStatsStrip();
+        saveToIndexedDB();
+      }
+    });
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // --- Камера, фонарик и зум ---
+    function updateVideoTransform() {
+      const mirror = facingMode === 'user' ? -1 : 1;
+      const visualScale = hardwareZoomSupported ? 1 : currentZoom;
+      video.style.transform = `scaleX(${mirror * visualScale}) scaleY(${visualScale})`;
+    }
+
+    async function applyZoom(zoomVal) {
+      currentZoom = Number(zoomVal);
+      zoomValue.textContent = `${currentZoom.toFixed(1)}×`;
+
+      if (hardwareZoomSupported && videoTrack) {
+        try {
+          await videoTrack.applyConstraints({ advanced: [{ zoom: currentZoom }] });
+        } catch (err) {
+          hardwareZoomSupported = false;
+        }
+      }
+      updateVideoTransform();
+    }
+
+    zoomSlider.addEventListener('input', (e) => {
+      applyZoom(e.target.value);
+    });
+
+    torchBtn.addEventListener('click', async () => {
+      if (!videoTrack) return;
+      const caps = videoTrack.getCapabilities ? videoTrack.getCapabilities() : {};
+      if (!caps.torch) {
+        alert('Фонарик не поддерживается для текущей камеры или браузера.');
+        return;
+      }
+      torchEnabled = !torchEnabled;
+      try {
+        await videoTrack.applyConstraints({ advanced: [{ torch: torchEnabled }] });
+        torchBtn.classList.toggle('torch-on', torchEnabled);
+      } catch (err) {
+        torchEnabled = false;
+        torchBtn.classList.remove('torch-on');
+      }
+    });
+
+    async function setupCamera() {
+      if (currentStream) {
+        currentStream.getTracks().forEach(track => track.stop());
+      }
+      torchEnabled = false;
+      torchBtn.classList.remove('torch-on');
+
+      const constraints = {
+        audio: false,
+        video: {
+          facingMode: facingMode,
+          width: { ideal: 640 },
+          height: { ideal: 480 }
+        }
+      };
+      currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+      video.srcObject = currentStream;
+      videoTrack = currentStream.getVideoTracks()[0];
+
+      hardwareZoomSupported = false;
+      if (videoTrack && videoTrack.getCapabilities) {
+        const caps = videoTrack.getCapabilities();
+        if (caps.zoom) {
+          hardwareZoomSupported = true;
+          zoomSlider.min = caps.zoom.min || 1;
+          zoomSlider.max = Math.min(caps.zoom.max || 4, 5);
+          zoomSlider.step = caps.zoom.step || 0.1;
+        } else {
+          zoomSlider.min = 1;
+          zoomSlider.max = 4;
+          zoomSlider.step = 0.1;
+        }
+        torchBtn.style.opacity = caps.torch ? '1' : '0.45';
+      }
+
+      currentZoom = 1.0;
+      zoomSlider.value = 1;
+      zoomValue.textContent = '1.0×';
+      updateVideoTransform();
+
+      return new Promise(resolve => {
+        video.onloadedmetadata = () => {
+          video.play();
+          resolve();
+        };
+      });
+    }
+
+    function getProcessedInput() {
+      if (hardwareZoomSupported || currentZoom <= 1.01) {
+        return video;
+      }
+      const vw = video.videoWidth || 640;
+      const vh = video.videoHeight || 480;
+      const sw = vw / currentZoom;
+      const sh = vh / currentZoom;
+      const sx = (vw - sw) / 2;
+      const sy = (vh - sh) / 2;
+
+      cropCtx.drawImage(video, sx, sy, sw, sh, 0, 0, 224, 224);
+      return cropCanvas;
+    }
+
+    async function initAI() {
+      try {
+        await setupCamera();
+        classifier = knnClassifier.create();
+        net = await mobilenet.load({ version: 2, alpha: 1.0 });
+
+        const saved = await loadFromIndexedDB();
+        if (saved && saved.classes) {
+          classes = saved.classes.map(c => ({ hits: 0, thumb: '', ...c }));
+          nextClassId = saved.nextClassId || classes.length;
+          detectionLogs = saved.logs || [];
+          if (saved.threshold) updateThresholdUI(saved.threshold);
+          if (typeof saved.beepEnabled === 'boolean') beepEnabled = saved.beepEnabled;
+          if (saved.dataset) applySerializedDataset(saved.dataset);
+          dbStatus.textContent = 'Восстановлено ✓';
+        }
+
+        updateBeepBtnUI();
+        updateScanModeUI();
+        renderClasses();
+        renderLogs();
+
+        loader.style.display = 'none';
+        statusDot.classList.add('ready');
+        statusText.textContent = 'MobileNet готов';
+
+        requestAnimationFrame(predictLoop);
+      } catch (err) {
+        loader.innerHTML = `<div style="color:#FF453A;font-weight:700;font-size:18px;">Ошибка доступа к камере или WebGL</div>
+        <div style="color:#aaa;font-size:13px;max-width:300px;">Убедитесь, что страница открыта по HTTPS и разрешен доступ к камере в настройках Safari.</div>`;
+        console.error(err);
+      }
+    }
+
+    function addExample(classId) {
+      if (!net || !classifier) return;
+      tf.tidy(() => {
+        const input = getProcessedInput();
+        const activation = net.infer(input, true);
+        classifier.addExample(activation, classId);
+      });
+      const cls = classes.find(c => c.id === classId);
+      if (cls) {
+        cls.count++;
+        const countEl = document.getElementById(`count-${classId}`);
+        if (countEl) countEl.textContent = `${cls.count} кадров`;
+      }
+    }
+
+    async function runSingleInference(isManualClick = false) {
+      if (!classifier || classifier.getNumClasses() === 0 || video.readyState !== 4) {
+        if (isManualClick) alert('Сначала обучите хотя бы один класс.');
+        return;
+      }
+
+      const input = getProcessedInput();
+      const activation = net.infer(input, true);
+      const result = await classifier.predictClass(activation, 10);
+      activation.dispose();
+
+      const classId = Number(result.label);
+      const confidence = Math.round((result.confidences[classId] || 0) * 100);
+      const cls = classes.find(c => c.id === classId);
+      const label = cls ? cls.name : 'Неизвестно';
+
+      predLabel.textContent = label;
+      predConf.textContent = `${confidence}%`;
+      predBar.style.width = `${confidence}%`;
+
+      if (cls && cls.thumb) {
+        predThumb.src = cls.thumb;
+        predThumb.style.display = 'block';
+      } else {
+        predThumb.style.display = 'none';
+      }
+
+      if (confidence >= confidenceThreshold && cls && !cls.isBackground) {
+        reticle.classList.add('detected');
+        onObjectDetected(cls, confidence, isManualClick);
+      } else {
+        reticle.classList.remove('detected');
+        if (isManualClick) {
+          playBeepFeedback();
+        }
+        if (confidence < confidenceThreshold - 10 || (cls && cls.isBackground)) {
+          activeClassId = null;
+        }
+      }
+    }
+
+    async function predictLoop() {
+      if (scanMode !== 'manual' && !scanPaused) {
+        await runSingleInference(false);
+      }
+      requestAnimationFrame(predictLoop);
+    }
+
+    function onObjectDetected(cls, confidence, forceTrigger = false) {
+      const now = Date.now();
+      if (!forceTrigger) {
+        if (activeClassId === cls.id || now - lastTriggerTime < 1200) return;
+      }
+
+      activeClassId = cls.id;
+      lastTriggerTime = now;
+
+      cls.hits = (cls.hits || 0) + 1;
+      const hitEl = document.getElementById(`hits-${cls.id}`);
+      if (hitEl) hitEl.textContent = `×${cls.hits}`;
+
+      const timeStr = new Date().toLocaleTimeString('ru-RU', {
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+      const dateStr = new Date().toLocaleDateString('ru-RU');
+      detectionLogs.unshift({
+        date: dateStr,
+        time: timeStr,
+        label: cls.name,
+        confidence,
+        countIndex: cls.hits
+      });
+      if (detectionLogs.length > 300) detectionLogs.pop();
+
+      renderLogs();
+      saveToIndexedDB();
+      playBeepFeedback();
+
+      if (voiceEnabled) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(cls.name);
+        utterance.lang = 'ru-RU';
+        utterance.rate = 1.1;
+        window.speechSynthesis.speak(utterance);
+      }
+
+      // Если включен режим автопаузы — замораживаем сканер до нажатия "Дальше"
+      if (scanMode === 'single') {
+        scanPaused = true;
+        statusDot.className = 'dot paused';
+        statusText.textContent = 'Пауза (зафиксировано)';
+        manualTriggerBtn.textContent = '▶ Дальше';
+        manualTriggerBtn.style.display = 'inline-block';
+      }
+    }
+
+    function renderStatsStrip() {
+      const targetClasses = classes.filter(c => !c.isBackground);
+      const totalHits = targetClasses.reduce((sum, c) => sum + (c.hits || 0), 0);
+
+      statsStrip.innerHTML = `
+        <div class="stat-chip">
+          <div class="stat-chip-name">Всего найдено</div>
+          <div class="stat-chip-val" style="color:var(--accent);">${totalHits}</div>
+        </div>
+        ${targetClasses.map(c => `
+          <div class="stat-chip">
+            <div class="stat-chip-head">
+              ${c.thumb ? `<img class="stat-chip-thumb" src="${c.thumb}" alt="" />` : ''}
+              <div class="stat-chip-name">${escapeHtml(c.name)}</div>
+            </div>
+            <div class="stat-chip-val">${c.hits || 0}</div>
+          </div>
+        `).join('')}
+      `;
+    }
+
+    function renderLogs() {
+      renderStatsStrip();
+
+      const totalHits = classes.filter(c => !c.isBackground).reduce((sum, c) => sum + (c.hits || 0), 0);
+      if (totalHits > 0) {
+        logCounter.style.display = 'flex';
+        logCounter.textContent = totalHits > 99 ? '99+' : totalHits;
+      } else {
+        logCounter.style.display = 'none';
+      }
+
+      if (detectionLogs.length === 0) {
+        logList.innerHTML = `<div style="text-align:center;color:var(--subtext);padding:32px 0;font-size:13px;">Событий пока нет. Наведите камеру на обученный объект.</div>`;
+        return;
+      }
+
+      logList.innerHTML = detectionLogs.map(item => `
+        <div class="log-item">
+          <div>
+            <div class="log-item-name">${escapeHtml(item.label)} ${item.countIndex ? `<span style="color:var(--teal);font-size:12px;">#${item.countIndex}</span>` : ''}</div>
+            <div class="log-item-meta">${item.date} в ${item.time}</div>
+          </div>
+          <div style="font-weight:700;color:var(--green);font-size:14px;">${item.confidence}%</div>
+        </div>
+      `).join('');
+    }
+
+    logBtn.addEventListener('click', () => {
+      renderLogs();
+      logModal.classList.add('open');
+    });
+    closeLogBtn.addEventListener('click', () => logModal.classList.remove('open'));
+    logModal.addEventListener('click', (e) => {
+      if (e.target === logModal) logModal.classList.remove('open');
+    });
+
+    document.getElementById('clearLogBtn').addEventListener('click', () => {
+      if (!confirm('Обнулить счетчики обнаружений и очистить журнал?')) return;
+      detectionLogs = [];
+      classes.forEach(c => c.hits = 0);
+      activeClassId = null;
+      renderClasses();
+      renderLogs();
+      saveToIndexedDB();
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      if (detectionLogs.length === 0) {
+        alert('Журнал пуст.');
+        return;
+      }
+      const header = 'Дата;Время;Объект;Порядковый номер;Уверенность (%)
+';
+      const rows = detectionLogs.map(r => `${r.date};${r.time};"${r.label.replace(/"/g, '""')}";${r.countIndex || ''};${r.confidence}`).join('
+');
+      const bom = '﻿';
+      const blob = new Blob([bom + header + rows], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `vision-ai-log-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    voiceBtn.addEventListener('click', () => {
+      voiceEnabled = !voiceEnabled;
+      voiceBtn.textContent = voiceEnabled ? '🔊' : '🔇';
+      voiceBtn.classList.toggle('active', voiceEnabled);
+      if (voiceEnabled) {
+        const test = new SpeechSynthesisUtterance('Голосовой помощник включен');
+        test.lang = 'ru-RU';
+        window.speechSynthesis.speak(test);
+      }
+    });
+
+    flipCamBtn.addEventListener('click', async () => {
+      facingMode = facingMode === 'environment' ? 'user' : 'environment';
+      await setupCamera();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      if (!classifier) return;
+      if (!confirm('Сбросить все обученные кадры, эталоны и счетчики?')) return;
+      classifier.clearAllClasses();
+      classes.forEach(c => {
+        c.count = 0;
+        c.hits = 0;
+        c.thumb = '';
+      });
+      activeClassId = null;
+      scanPaused = false;
+      updateScanModeUI();
+      renderClasses();
+      renderLogs();
+      predThumb.style.display = 'none';
+      predLabel.textContent = 'Ожидание примеров';
+      predConf.textContent = '0%';
+      predBar.style.width = '0%';
+      reticle.classList.remove('detected');
+      saveToIndexedDB();
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      if (!classifier || classifier.getNumClasses() === 0) {
+        alert('Сначала обучите нейросеть хотя бы на одном объекте.');
+        return;
+      }
+      const payload = JSON.stringify({
+        classes,
+        nextClassId,
+        threshold: confidenceThreshold,
+        dataset: serializeDataset()
+      });
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'vision-ai-ultra-model.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    const fileInput = document.getElementById('fileInput');
+    document.getElementById('importBtn').addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const parsed = JSON.parse(event.target.result);
+          if (!parsed.classes || !parsed.dataset) throw new Error('Invalid format');
+          classes = parsed.classes.map(c => ({ hits: 0, thumb: '', ...c }));
+          nextClassId = parsed.nextClassId || classes.length;
+          if (parsed.threshold) updateThresholdUI(parsed.threshold);
+          applySerializedDataset(parsed.dataset);
+          renderClasses();
+          renderLogs();
+          saveToIndexedDB();
+          alert('Обученная модель успешно загружена!');
+        } catch (err) {
+          alert('Не удалось прочитать файл модели.');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    initAI();
+  </script>
+</body>
+</html>
