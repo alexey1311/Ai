@@ -656,7 +656,7 @@
     .loader-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.92);
+      background: rgba(0, 0, 0, 0.94);
       backdrop-filter: blur(16px);
       z-index: 100;
       display: flex;
@@ -678,13 +678,13 @@
     }
 
     .retry-btn {
-      margin-top: 8px;
+      margin-top: 10px;
       background: var(--accent);
       color: #fff;
       border: none;
-      padding: 12px 22px;
+      padding: 13px 24px;
       border-radius: 14px;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 700;
       cursor: pointer;
     }
@@ -698,10 +698,11 @@
 
   <div class="loader-overlay" id="loader">
     <div class="spinner" id="loaderSpinner"></div>
-    <div style="font-size: 18px; font-weight: 700;" id="loaderTitle">Запуск камеры и нейросети…</div>
+    <div style="font-size: 18px; font-weight: 700;" id="loaderTitle">VisionAI Ultra</div>
     <div style="font-size: 13px; color: var(--subtext); max-width: 300px;" id="loaderSub">
-      Шаг 1/2: Подключение камеры iPhone…
+      Нажмите кнопку ниже, чтобы разрешить доступ к камере и запустить нейросеть.
     </div>
+    <button class="retry-btn" id="startAppBtn">📷 Включить камеру и ИИ</button>
   </div>
 
   <div class="camera-wrap">
@@ -795,6 +796,7 @@
     const loaderTitle = document.getElementById('loaderTitle');
     const loaderSub = document.getElementById('loaderSub');
     const loaderSpinner = document.getElementById('loaderSpinner');
+    const startAppBtn = document.getElementById('startAppBtn');
     const statusDot = document.getElementById('statusDot');
     const statusText = document.getElementById('statusText');
     const predLabel = document.getElementById('predLabel');
@@ -863,6 +865,8 @@
     let nextClassId = 3;
     let detectionLogs = [];
 
+    loaderSpinner.style.display = 'none';
+
     function withTimeout(promise, ms, errMessage) {
       return Promise.race([
         promise,
@@ -874,7 +878,9 @@
       loaderSpinner.style.display = 'none';
       loaderTitle.style.color = '#FF453A';
       loaderTitle.textContent = title;
-      loaderSub.innerHTML = `${details}<br><button class="retry-btn" onclick="location.reload()">Повторить запуск</button>`;
+      loaderSub.innerHTML = details;
+      startAppBtn.style.display = 'inline-block';
+      startAppBtn.textContent = '🔄 Повторить запуск';
     }
 
     function captureThumbnailDataURL() {
@@ -1264,20 +1270,24 @@
       torchEnabled = false;
       torchBtn.classList.remove('torch-on');
 
-      const constraints = {
-        audio: false,
-        video: {
-          facingMode: facingMode,
-          width: { ideal: 640 },
-          height: { ideal: 480 }
-        }
-      };
+      // Мягкие ограничения + резервный запуск без facingMode для iOS Safari
+      try {
+        currentStream = await withTimeout(
+          navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: { facingMode: { ideal: facingMode } }
+          }),
+          8000,
+          'Таймаут камеры (ideal)'
+        );
+      } catch (_) {
+        currentStream = await withTimeout(
+          navigator.mediaDevices.getUserMedia({ audio: false, video: true }),
+          10000,
+          'Safari не выдал доступ к камере. Проверьте Настройки → Safari → Камера → Разрешить.'
+        );
+      }
 
-      currentStream = await withTimeout(
-        navigator.mediaDevices.getUserMedia(constraints),
-        12000,
-        'Истекло время ожидания разрешения камеры.'
-      );
       video.srcObject = currentStream;
       videoTrack = currentStream.getVideoTracks()[0];
 
@@ -1321,6 +1331,11 @@
     }
 
     async function initAI() {
+      startAppBtn.style.display = 'none';
+      loaderSpinner.style.display = 'block';
+      loaderTitle.style.color = '#FFFFFF';
+      loaderTitle.textContent = 'Запуск камеры и нейросети…';
+
       try {
         if (typeof tf === 'undefined' || typeof mobilenet === 'undefined' || typeof knnClassifier === 'undefined') {
           showLoaderError(
@@ -1330,7 +1345,7 @@
           return;
         }
 
-        loaderSub.textContent = 'Шаг 1/3: Подключение камеры…';
+        loaderSub.textContent = 'Шаг 1/3: Запрос доступа к камере iPhone…';
         await setupCamera();
 
         loaderSub.textContent = 'Шаг 2/3: Настройка движка WebGL / CPU…';
@@ -1375,10 +1390,12 @@
         console.error(err);
         showLoaderError(
           'Ошибка запуска ИИ',
-          `${err.message || err}<br><span style="font-size:11px;opacity:0.8;">Проверьте доступ к камере в Safari и подключение к сети.</span>`
+          `${err.message || err}<br><span style="font-size:11px;opacity:0.8;">Убедитесь, что в Настройках iPhone → Safari → Камера выбрано «Спрашивать» или «Разрешить».</span>`
         );
       }
     }
+
+    startAppBtn.addEventListener('click', initAI);
 
     function addExample(classId) {
       if (!net || !classifier) return;
@@ -1663,8 +1680,6 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
-
-    initAI();
   </script>
 </body>
 </html>

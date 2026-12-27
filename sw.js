@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vision-ai-ultra-v6';
+const CACHE_NAME = 'vision-ai-ultra-v7';
 const ASSETS = [
   './',
   './index.html',
