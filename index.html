@@ -5,226 +5,209 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="VisionAI Local" />
-  <link rel="manifest" href="manifest.json" />
-  <title>VisionAI Local — Автономный ИИ</title>
+  <title>VisionAI Local</title>
   <style>
-    :root {
-      --bg: #000;
-      --glass: rgba(28, 28, 30, 0.78);
-      --border: rgba(255, 255, 255, 0.15);
-      --accent: #0A84FF;
-      --green: #30D158;
-      --orange: #FF9F0A;
-      --teal: #64D2FF;
-      --red: #FF453A;
-      --text: #fff;
-      --sub: rgba(235, 235, 245, 0.6);
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
-    body {
-      background: var(--bg); color: var(--text);
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; background: #000; color: #fff;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
-      height: 100dvh; overflow: hidden; display: flex; flex-direction: column;
+      overflow: hidden;
     }
-    .camera-wrap { position: relative; flex: 1; width: 100%; overflow: hidden; background: #111; }
-    video { width: 100%; height: 100%; object-fit: cover; transform-origin: center; }
+
+    /* Стартовый экран в обычном потоке (без fixed/backdrop-filter) */
+    #startScreen {
+      width: 100%; height: 100%; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 24px; text-align: center; gap: 16px;
+      background: #000;
+    }
+    .start-btn {
+      display: inline-block; background: #0A84FF; color: #fff; border: none;
+      padding: 18px 34px; border-radius: 16px; font-size: 18px; font-weight: 700;
+      cursor: pointer; -webkit-appearance: none;
+    }
+    .start-btn:active { background: #0066CC; }
+
+    /* Основной интерфейс (изначально выключен полностью через display: none) */
+    #appScreen {
+      display: none; width: 100%; height: 100%; flex-direction: column;
+    }
+    .camera-wrap { position: relative; flex: 1; width: 100%; background: #111; overflow: hidden; }
+    video { width: 100%; height: 100%; object-fit: cover; }
     .top-bar {
       position: absolute; top: 0; left: 0; right: 0;
-      padding: calc(env(safe-area-inset-top, 16px) + 10px) 12px 12px;
+      padding: calc(env(safe-area-inset-top, 14px) + 8px) 12px 10px;
       display: flex; justify-content: space-between; align-items: center;
       background: linear-gradient(to bottom, rgba(0,0,0,0.85), transparent); z-index: 10;
     }
     .badge {
-      display: inline-flex; align-items: center; gap: 6px;
-      background: var(--glass);
-      border: 1px solid var(--border); padding: 6px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px; background: rgba(28,28,30,0.88);
+      border: 1px solid rgba(255,255,255,0.18); padding: 6px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;
     }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); }
-    .dot.ready { background: var(--green); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #30D158; }
     .top-actions { display: flex; gap: 6px; }
     .icon-btn {
       position: relative; width: 34px; height: 34px; border-radius: 50%;
-      background: var(--glass);
-      border: 1px solid var(--border); color: #fff; font-size: 14px;
-      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      background: rgba(28,28,30,0.88); border: 1px solid rgba(255,255,255,0.18);
+      color: #fff; font-size: 14px; display: flex; align-items: center; justify-content: center;
     }
-    .icon-btn.active { background: var(--accent); border-color: var(--accent); }
-    .icon-btn.torch-on { background: var(--orange); color: #000; }
+    .icon-btn.active { background: #0A84FF; }
+    .icon-btn.torch-on { background: #FF9F0A; color: #000; }
     .log-counter {
-      position: absolute; top: -4px; right: -4px; background: var(--red); color: #fff;
+      position: absolute; top: -4px; right: -4px; background: #FF453A; color: #fff;
       font-size: 10px; font-weight: 700; min-width: 16px; height: 16px; padding: 0 4px;
       border-radius: 99px; display: none; align-items: center; justify-content: center;
     }
     .reticle {
-      position: absolute; top: 33%; left: 50%; width: 190px; height: 190px;
-      transform: translate(-50%, -50%); border: 1.5px solid rgba(255,255,255,0.3);
-      border-radius: 26px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(0,0,0,0.2);
-      transition: border-color 0.15s, transform 0.15s;
+      position: absolute; top: 35%; left: 50%; width: 185px; height: 185px;
+      transform: translate(-50%, -50%); border: 2px solid rgba(255,255,255,0.35);
+      border-radius: 24px; pointer-events: none;
     }
-    .reticle.detected { border-color: var(--green); border-width: 2.5px; transform: translate(-50%, -50%) scale(1.03); }
+    .reticle.detected { border-color: #30D158; border-width: 3px; }
     .cam-controls {
-      position: absolute; bottom: 26px; left: 12px; right: 12px;
+      position: absolute; bottom: 24px; left: 12px; right: 12px;
       display: flex; align-items: center; justify-content: center; gap: 8px; z-index: 12;
     }
     .zoom-pill {
-      display: flex; align-items: center; gap: 8px; background: var(--glass);
-      border: 1px solid var(--border); padding: 6px 12px; border-radius: 99px; flex: 1; max-width: 210px;
+      display: flex; align-items: center; gap: 8px; background: rgba(28,28,30,0.88);
+      border: 1px solid rgba(255,255,255,0.18); padding: 6px 12px; border-radius: 99px; flex: 1; max-width: 210px;
     }
-    .zoom-label { font-size: 11px; font-weight: 700; color: var(--orange); min-width: 32px; text-align: center; }
+    .zoom-label { font-size: 11px; font-weight: 700; color: #FF9F0A; min-width: 32px; text-align: center; }
     .mode-pill {
-      background: var(--glass);
-      border: 1px solid var(--border); color: #fff; font-size: 11px; font-weight: 700;
-      padding: 8px 12px; border-radius: 99px; cursor: pointer;
+      background: rgba(28,28,30,0.88); border: 1px solid rgba(255,255,255,0.18);
+      color: #fff; font-size: 11px; font-weight: 700; padding: 8px 12px; border-radius: 99px;
     }
-    .mode-pill.manual { background: rgba(255,159,10,0.25); border-color: var(--orange); color: var(--orange); }
     .scan-btn {
-      background: var(--accent); border: none; color: #fff; font-size: 12px; font-weight: 700;
-      padding: 8px 14px; border-radius: 99px; cursor: pointer; display: none;
+      background: #0A84FF; border: none; color: #fff; font-size: 12px; font-weight: 700;
+      padding: 8px 14px; border-radius: 99px; display: none;
     }
-    input[type="range"] { -webkit-appearance: none; flex: 1; height: 4px; background: rgba(255,255,255,0.25); border-radius: 99px; }
-    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 17px; height: 17px; border-radius: 50%; background: #fff; }
+    input[type="range"] { -webkit-appearance: none; flex: 1; height: 4px; background: rgba(255,255,255,0.28); border-radius: 99px; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; }
     .bottom-sheet {
-      position: relative; background: rgba(18,18,20,0.96); border-top: 1px solid var(--border);
-      border-radius: 26px 26px 0 0; margin-top: -20px;
-      padding: 12px 14px calc(env(safe-area-inset-bottom, 14px) + 10px);
-      z-index: 20; display: flex; flex-direction: column; gap: 9px; max-height: 62dvh;
+      background: #141416; border-top: 1px solid rgba(255,255,255,0.15);
+      border-radius: 24px 24px 0 0; margin-top: -18px;
+      padding: 12px 14px calc(env(safe-area-inset-bottom, 12px) + 10px);
+      z-index: 20; display: flex; flex-direction: column; gap: 8px; max-height: 60%;
     }
     .pred-card {
-      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
-      border-radius: 18px; padding: 10px 13px; display: flex; flex-direction: column; gap: 7px;
+      background: rgba(255,255,255,0.07); border-radius: 16px; padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 6px;
     }
-    .pred-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .pred-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .pred-thumb { width: 28px; height: 28px; border-radius: 8px; object-fit: cover; display: none; }
-    .pred-title { font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .pred-conf { font-size: 15px; font-weight: 700; color: var(--green); }
-    .track { position: relative; width: 100%; height: 7px; background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden; }
-    .fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width 0.1s; }
+    .pred-header { display: flex; justify-content: space-between; align-items: center; }
+    .pred-left { display: flex; align-items: center; gap: 8px; }
+    .pred-thumb { width: 26px; height: 26px; border-radius: 7px; object-fit: cover; display: none; }
+    .pred-title { font-size: 16px; font-weight: 700; }
+    .pred-conf { font-size: 15px; font-weight: 700; color: #30D158; }
+    .track { position: relative; width: 100%; height: 6px; background: rgba(255,255,255,0.15); border-radius: 99px; overflow: hidden; }
+    .fill { height: 100%; width: 0%; background: linear-gradient(90deg, #0A84FF, #30D158); }
     .marker { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; left: 80%; }
-    .thresh-row { display: flex; align-items: center; gap: 10px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.07); font-size: 11px; color: var(--sub); }
-    .hint-row { display: flex; justify-content: space-between; font-size: 11px; color: var(--sub); }
-    .classes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; overflow-y: auto; max-height: 175px; }
+    .thresh-row { display: flex; align-items: center; gap: 10px; font-size: 11px; color: rgba(255,255,255,0.65); }
+    .classes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; overflow-y: auto; max-height: 165px; }
     .class-btn {
-      position: relative; background: rgba(255,255,255,0.08); border: 1px solid var(--border);
-      border-radius: 16px; padding: 8px 6px; color: #fff; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 3px; cursor: pointer; min-height: 82px;
-      user-select: none; -webkit-user-select: none;
+      position: relative; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 14px; padding: 8px 6px; color: #fff; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 3px; min-height: 80px;
+      -webkit-user-select: none; user-select: none;
     }
-    .class-btn.training { background: rgba(10,132,255,0.45); border-color: var(--accent); }
-    .class-btn.add-btn { border-style: dashed; color: var(--accent); background: rgba(255,255,255,0.03); }
-    .class-thumb { width: 32px; height: 32px; border-radius: 9px; object-fit: cover; margin-top: 6px; }
-    .class-ph { width: 32px; height: 32px; border-radius: 9px; background: rgba(255,255,255,0.07); display: flex; align-items: center; justify-content: center; font-size: 13px; margin-top: 6px; }
+    .class-btn.training { background: rgba(10,132,255,0.5); border-color: #0A84FF; }
+    .class-btn.add-btn { border-style: dashed; color: #0A84FF; }
+    .class-thumb { width: 30px; height: 30px; border-radius: 8px; object-fit: cover; margin-top: 6px; }
+    .class-ph { width: 30px; height: 30px; border-radius: 8px; background: rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; font-size: 13px; margin-top: 6px; }
     .del-class { position: absolute; top: 4px; right: 6px; font-size: 11px; color: rgba(255,255,255,0.5); padding: 2px 4px; }
-    .hit-badge { position: absolute; top: 4px; left: 6px; font-size: 10px; font-weight: 700; color: var(--green); background: rgba(48,209,88,0.18); padding: 1px 5px; border-radius: 8px; }
-    .class-name { font-size: 12px; font-weight: 600; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .class-count { font-size: 10px; color: var(--sub); }
-    .rename-link { font-size: 10px; color: var(--accent); text-decoration: underline; }
+    .hit-badge { position: absolute; top: 4px; left: 6px; font-size: 10px; font-weight: 700; color: #30D158; background: rgba(48,209,88,0.2); padding: 1px 5px; border-radius: 8px; }
+    .class-name { font-size: 12px; font-weight: 600; max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .class-count { font-size: 10px; color: rgba(255,255,255,0.6); }
+    .rename-link { font-size: 10px; color: #0A84FF; text-decoration: underline; }
     .footer { display: flex; gap: 8px; }
-    .sec-btn { flex: 1; padding: 10px 6px; border-radius: 14px; border: 1px solid var(--border); background: rgba(255,255,255,0.07); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .sec-btn.danger { color: var(--red); }
-
-    /* Стартовый экран с высоким z-index и явным кликом */
-    .overlay {
-      position: fixed; inset: 0; background: #000000; z-index: 9999;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 24px; text-align: center; gap: 16px;
-      pointer-events: auto; touch-action: manipulation;
-    }
-    .start-btn {
-      background: var(--accent); color: #fff; border: none; padding: 16px 32px;
-      border-radius: 16px; font-size: 17px; font-weight: 700; cursor: pointer;
-      pointer-events: auto; touch-action: manipulation;
-      box-shadow: 0 6px 24px rgba(10, 132, 255, 0.45);
-    }
-    .start-btn:active {
-      transform: scale(0.96);
-      background: #0066CC;
-    }
-    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 80; display: none; align-items: flex-end; }
+    .sec-btn { flex: 1; padding: 10px 6px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.08); color: #fff; font-size: 12px; font-weight: 600; }
+    .sec-btn.danger { color: #FF453A; }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 80; display: none; align-items: flex-end; }
     .modal.open { display: flex; }
     .modal-sheet {
-      width: 100%; max-height: 82dvh; background: #1C1C1E; border-radius: 26px 26px 0 0;
-      padding: 18px 16px calc(env(safe-area-inset-bottom, 16px) + 16px); display: flex; flex-direction: column; gap: 12px;
+      width: 100%; max-height: 80%; background: #1C1C1E; border-radius: 24px 24px 0 0;
+      padding: 16px; display: flex; flex-direction: column; gap: 10px;
     }
-    .stats-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
-    .stat-chip { background: rgba(255,255,255,0.07); border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; min-width: 92px; flex-shrink: 0; }
-    .log-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; min-height: 140px; }
-    .log-item { background: rgba(255,255,255,0.06); border-radius: 14px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; }
+    .stats-strip { display: flex; gap: 8px; overflow-x: auto; }
+    .stat-chip { background: rgba(255,255,255,0.08); border-radius: 12px; padding: 8px 12px; min-width: 88px; flex-shrink: 0; }
+    .log-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; min-height: 130px; }
+    .log-item { background: rgba(255,255,255,0.07); border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; }
   </style>
 </head>
 <body>
 
-  <div class="overlay" id="startOverlay">
-    <div style="font-size: 46px;">🧠</div>
+  <!-- Экран 1: Простой стартовый экран без наложений -->
+  <div id="startScreen">
+    <div style="font-size: 48px;">🧠</div>
     <div style="font-size: 22px; font-weight: 700;">VisionAI Local</div>
-    <div style="font-size: 13px; color: var(--sub); max-width: 290px;" id="overlayText">
-      100% автономный ИИ-распознаватель. Работает прямо на процессоре iPhone без интернета и серверов Google.
+    <div style="font-size: 13px; color: rgba(255,255,255,0.65); max-width: 280px;" id="overlayText">
+      Автономный ИИ-распознаватель. Работает прямо на процессоре iPhone без интернета.
     </div>
-    <button type="button" class="start-btn" id="startBtn" onclick="window.bootVisionAI()">📷 Запустить камеру</button>
-    <div style="font-size: 11px; color: var(--sub); max-width: 280px;" id="debugInfo">Статус: готов к нажатию</div>
+    <button type="button" class="start-btn" id="startBtn">📷 Запустить камеру</button>
+    <div style="font-size: 12px; color: #64D2FF; max-width: 290px;" id="debugInfo">Ожидание нажатия…</div>
   </div>
 
-  <div class="camera-wrap">
-    <video id="webcam" autoplay playsinline muted></video>
-    <div class="reticle" id="reticle"></div>
+  <!-- Экран 2: Камера и нейросеть -->
+  <div id="appScreen">
+    <div class="camera-wrap">
+      <video id="webcam" autoplay playsinline muted></video>
+      <div class="reticle" id="reticle"></div>
 
-    <div class="top-bar">
-      <div class="badge">
-        <span class="dot" id="statusDot"></span>
-        <span id="statusText">Готов к запуску</span>
-      </div>
-      <div class="top-actions">
-        <button type="button" class="icon-btn" id="torchBtn">🔦</button>
-        <button type="button" class="icon-btn" id="beepBtn">🔔</button>
-        <button type="button" class="icon-btn" id="voiceBtn">🔇</button>
-        <button type="button" class="icon-btn" id="logBtn">📋<span class="log-counter" id="logCounter">0</span></button>
-        <button type="button" class="icon-btn" id="flipBtn">🔄</button>
-      </div>
-    </div>
-
-    <div class="cam-controls">
-      <div class="zoom-pill">
-        <span style="font-size:12px;">🔍</span>
-        <input type="range" id="zoomSlider" min="1" max="4" step="0.1" value="1" />
-        <span class="zoom-label" id="zoomVal">1.0×</span>
-      </div>
-      <button type="button" class="mode-pill" id="modeBtn">⚡ Авто</button>
-      <button type="button" class="scan-btn" id="triggerBtn">📸 Скан</button>
-    </div>
-  </div>
-
-  <div class="bottom-sheet">
-    <div class="pred-card">
-      <div class="pred-header">
-        <div class="pred-left">
-          <img class="pred-thumb" id="predThumb" alt="" />
-          <div class="pred-title" id="predLabel">Ожидание примеров</div>
+      <div class="top-bar">
+        <div class="badge">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusText">ИИ активен</span>
         </div>
-        <div class="pred-conf" id="predConf">0%</div>
+        <div class="top-actions">
+          <button type="button" class="icon-btn" id="torchBtn">🔦</button>
+          <button type="button" class="icon-btn active" id="beepBtn">🔔</button>
+          <button type="button" class="icon-btn" id="voiceBtn">🔇</button>
+          <button type="button" class="icon-btn" id="logBtn">📋<span class="log-counter" id="logCounter">0</span></button>
+          <button type="button" class="icon-btn" id="flipBtn">🔄</button>
+        </div>
       </div>
-      <div class="track">
-        <div class="fill" id="predBar"></div>
-        <div class="marker" id="threshMarker"></div>
-      </div>
-      <div class="thresh-row">
-        <span>Порог: <strong style="color:#fff" id="threshVal">80%</strong></span>
-        <input type="range" id="threshSlider" min="55" max="96" step="1" value="80" />
+
+      <div class="cam-controls">
+        <div class="zoom-pill">
+          <span style="font-size:12px;">🔍</span>
+          <input type="range" id="zoomSlider" min="1" max="4" step="0.1" value="1" />
+          <span class="zoom-label" id="zoomVal">1.0×</span>
+        </div>
+        <button type="button" class="mode-pill" id="modeBtn">⚡ Авто</button>
+        <button type="button" class="scan-btn" id="triggerBtn">📸 Скан</button>
       </div>
     </div>
 
-    <div class="hint-row">
-      <span>Удерживайте кнопку класса для обучения</span>
-      <span style="color:var(--teal)" id="dbStatus">Локальный ML</span>
-    </div>
+    <div class="bottom-sheet">
+      <div class="pred-card">
+        <div class="pred-header">
+          <div class="pred-left">
+            <img class="pred-thumb" id="predThumb" alt="" />
+            <div class="pred-title" id="predLabel">Ожидание примеров</div>
+          </div>
+          <div class="pred-conf" id="predConf">0%</div>
+        </div>
+        <div class="track">
+          <div class="fill" id="predBar"></div>
+          <div class="marker" id="threshMarker"></div>
+        </div>
+        <div class="thresh-row">
+          <span>Порог: <strong style="color:#fff" id="threshVal">80%</strong></span>
+          <input type="range" id="threshSlider" min="55" max="96" step="1" value="80" />
+        </div>
+      </div>
 
-    <div class="classes-grid" id="classesGrid"></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:rgba(255,255,255,0.6);">
+        <span>Удерживайте класс для обучения</span>
+        <span style="color:#64D2FF" id="dbStatus">Локальный ML</span>
+      </div>
 
-    <div class="footer">
-      <button type="button" class="sec-btn" id="exportBtn">💾 Экспорт</button>
-      <button type="button" class="sec-btn" id="importBtn">📂 Загрузить</button>
-      <button type="button" class="sec-btn danger" id="resetBtn">🗑 Сброс</button>
-      <input type="file" id="fileInput" accept=".json" style="display:none" />
+      <div class="classes-grid" id="classesGrid"></div>
+
+      <div class="footer">
+        <button type="button" class="sec-btn" id="exportBtn">💾 Экспорт</button>
+        <button type="button" class="sec-btn" id="importBtn">📂 Загрузить</button>
+        <button type="button" class="sec-btn danger" id="resetBtn">🗑 Сброс</button>
+        <input type="file" id="fileInput" accept=".json" style="display:none" />
+      </div>
     </div>
   </div>
 
@@ -245,214 +228,180 @@
 
   <script>
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then(regs => {
-        regs.forEach(r => r.unregister());
-      }).catch(() => {});
+      navigator.serviceWorker.getRegistrations().then(function(regs) {
+        for (var i = 0; i < regs.length; i++) regs[i].unregister();
+      }).catch(function() {});
     }
 
-    const video = document.getElementById('webcam');
-    const startOverlay = document.getElementById('startOverlay');
-    const startBtn = document.getElementById('startBtn');
-    const overlayText = document.getElementById('overlayText');
-    const debugInfo = document.getElementById('debugInfo');
-    const statusDot = document.getElementById('statusDot');
-    const statusText = document.getElementById('statusText');
-    const reticle = document.getElementById('reticle');
+    var startScreen = document.getElementById('startScreen');
+    var appScreen = document.getElementById('appScreen');
+    var startBtn = document.getElementById('startBtn');
+    var debugInfo = document.getElementById('debugInfo');
+    var overlayText = document.getElementById('overlayText');
 
-    const predLabel = document.getElementById('predLabel');
-    const predThumb = document.getElementById('predThumb');
-    const predConf = document.getElementById('predConf');
-    const predBar = document.getElementById('predBar');
-    const threshSlider = document.getElementById('threshSlider');
-    const threshVal = document.getElementById('threshVal');
-    const threshMarker = document.getElementById('threshMarker');
+    var video = document.getElementById('webcam');
+    var statusDot = document.getElementById('statusDot');
+    var statusText = document.getElementById('statusText');
+    var reticle = document.getElementById('reticle');
+    var predLabel = document.getElementById('predLabel');
+    var predThumb = document.getElementById('predThumb');
+    var predConf = document.getElementById('predConf');
+    var predBar = document.getElementById('predBar');
+    var threshSlider = document.getElementById('threshSlider');
+    var threshVal = document.getElementById('threshVal');
+    var threshMarker = document.getElementById('threshMarker');
+    var zoomSlider = document.getElementById('zoomSlider');
+    var zoomVal = document.getElementById('zoomVal');
+    var modeBtn = document.getElementById('modeBtn');
+    var triggerBtn = document.getElementById('triggerBtn');
+    var classesGrid = document.getElementById('classesGrid');
+    var dbStatus = document.getElementById('dbStatus');
+    var torchBtn = document.getElementById('torchBtn');
+    var beepBtn = document.getElementById('beepBtn');
+    var voiceBtn = document.getElementById('voiceBtn');
+    var flipBtn = document.getElementById('flipBtn');
+    var logBtn = document.getElementById('logBtn');
+    var logCounter = document.getElementById('logCounter');
+    var logModal = document.getElementById('logModal');
+    var closeLogBtn = document.getElementById('closeLogBtn');
+    var statsStrip = document.getElementById('statsStrip');
+    var logList = document.getElementById('logList');
 
-    const zoomSlider = document.getElementById('zoomSlider');
-    const zoomVal = document.getElementById('zoomVal');
-    const modeBtn = document.getElementById('modeBtn');
-    const triggerBtn = document.getElementById('triggerBtn');
-    const classesGrid = document.getElementById('classesGrid');
-    const dbStatus = document.getElementById('dbStatus');
-
-    const torchBtn = document.getElementById('torchBtn');
-    const beepBtn = document.getElementById('beepBtn');
-    const voiceBtn = document.getElementById('voiceBtn');
-    const flipBtn = document.getElementById('flipBtn');
-    const logBtn = document.getElementById('logBtn');
-    const logCounter = document.getElementById('logCounter');
-    const logModal = document.getElementById('logModal');
-    const closeLogBtn = document.getElementById('closeLogBtn');
-    const statsStrip = document.getElementById('statsStrip');
-    const logList = document.getElementById('logList');
-
-    const featCanvas = document.createElement('canvas');
+    var featCanvas = document.createElement('canvas');
     featCanvas.width = 16;
     featCanvas.height = 16;
-    const featCtx = featCanvas.getContext('2d', { willReadFrequently: true });
+    var featCtx = featCanvas.getContext('2d');
 
-    const thumbCanvas = document.createElement('canvas');
+    var thumbCanvas = document.createElement('canvas');
     thumbCanvas.width = 80;
     thumbCanvas.height = 80;
-    const thumbCtx = thumbCanvas.getContext('2d');
+    var thumbCtx = thumbCanvas.getContext('2d');
 
-    let stream = null;
-    let track = null;
-    let facingMode = 'environment';
-    let zoom = 1.0;
-    let torchOn = false;
-    let threshold = 80;
-    let scanMode = 'auto';
-    let scanPaused = false;
-    let beepOn = true;
-    let voiceOn = false;
-    let audioCtx = null;
-    let isBooting = false;
+    var stream = null;
+    var track = null;
+    var facingMode = 'environment';
+    var zoom = 1.0;
+    var torchOn = false;
+    var threshold = 80;
+    var scanMode = 'auto';
+    var scanPaused = false;
+    var beepOn = true;
+    var voiceOn = false;
+    var audioCtx = null;
 
-    let trainingId = null;
-    let trainTimer = null;
-    let activeId = null;
-    let lastHitTime = 0;
+    var trainingId = null;
+    var trainTimer = null;
+    var activeId = null;
+    var lastHitTime = 0;
 
-    let classes = [
+    var classes = [
       { id: 0, name: 'Фон / Пусто', count: 0, hits: 0, thumb: '', isBg: true },
       { id: 1, name: 'Объект 1', count: 0, hits: 0, thumb: '', isBg: false },
       { id: 2, name: 'Объект 2', count: 0, hits: 0, thumb: '', isBg: false }
     ];
-    let samples = [];
-    let nextId = 3;
-    let logs = [];
+    var samples = [];
+    var nextId = 3;
+    var logs = [];
 
-    function extractFeatures() {
-      const vw = video.videoWidth || 640;
-      const vh = video.videoHeight || 480;
-      const side = (Math.min(vw, vh) * 0.55) / zoom;
-      const sx = (vw - side) / 2;
-      const sy = (vh - side) / 2;
+    function bootCamera() {
+      debugInfo.textContent = 'Нажато! Запрашиваем камеру…';
+      startBtn.textContent = '⏳ Подключение…';
 
-      featCtx.drawImage(video, sx, sy, side, side, 0, 0, 16, 16);
-      const data = featCtx.getImageData(0, 0, 16, 16).data;
-
-      const vec = new Float32Array(16 * 16 * 4);
-      let norm = 0;
-
-      for (let i = 0; i < 256; i++) {
-        const r = data[i * 4] / 255;
-        const g = data[i * 4 + 1] / 255;
-        const b = data[i * 4 + 2] / 255;
-        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-
-        const c1 = r - lum;
-        const c2 = g - lum;
-        const c3 = b - lum;
-
-        const nextIdx = (i + 1 < 256) ? (i + 1) * 4 : i * 4;
-        const nextLum = (0.299 * data[nextIdx] + 0.587 * data[nextIdx + 1] + 0.114 * data[nextIdx + 2]) / 255;
-        const grad = (lum - nextLum) * 1.5;
-
-        const base = i * 4;
-        vec[base] = c1;
-        vec[base + 1] = c2;
-        vec[base + 2] = c3;
-        vec[base + 3] = grad;
-        norm += c1 * c1 + c2 * c2 + c3 * c3 + grad * grad;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        debugInfo.textContent = 'Ошибка: getUserMedia недоступен (нужен HTTPS)';
+        startBtn.textContent = '📷 Запустить камеру';
+        return;
       }
 
+      if (stream) {
+        stream.getTracks().forEach(function(t) { t.stop(); });
+      }
+
+      navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: facingMode } }
+      }).catch(function() {
+        return navigator.mediaDevices.getUserMedia({ audio: false, video: true });
+      }).then(function(s) {
+        stream = s;
+        video.srcObject = s;
+        track = s.getVideoTracks()[0];
+        video.play().catch(function() {});
+
+        startScreen.style.display = 'none';
+        appScreen.style.display = 'flex';
+        loadState();
+        renderClasses();
+        renderLogs();
+        requestAnimationFrame(loop);
+      }).catch(function(err) {
+        startBtn.textContent = '🔄 Повторить';
+        debugInfo.textContent = 'Ошибка камеры: ' + (err.name || err.message);
+        overlayText.innerHTML = '<span style="color:#FF453A;font-weight:700;">Доступ к камере запрещён</span><br>Откройте Настройки iPhone → Safari → Камера → Разрешить.';
+      });
+    }
+
+    startBtn.addEventListener('click', bootCamera);
+
+    function extractFeatures() {
+      var vw = video.videoWidth || 640;
+      var vh = video.videoHeight || 480;
+      var side = (Math.min(vw, vh) * 0.55) / zoom;
+      featCtx.drawImage(video, (vw - side) / 2, (vh - side) / 2, side, side, 0, 0, 16, 16);
+      var data = featCtx.getImageData(0, 0, 16, 16).data;
+      var vec = new Array(1024);
+      var norm = 0;
+
+      for (var i = 0; i < 256; i++) {
+        var r = data[i * 4] / 255;
+        var g = data[i * 4 + 1] / 255;
+        var b = data[i * 4 + 2] / 255;
+        var lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        var c1 = r - lum, c2 = g - lum, c3 = b - lum;
+        var ni = (i + 1 < 256) ? (i + 1) * 4 : i * 4;
+        var nlum = (0.299 * data[ni] + 0.587 * data[ni + 1] + 0.114 * data[ni + 2]) / 255;
+        var grad = (lum - nlum) * 1.5;
+        var base = i * 4;
+        vec[base] = c1; vec[base + 1] = c2; vec[base + 2] = c3; vec[base + 3] = grad;
+        norm += c1 * c1 + c2 * c2 + c3 * c3 + grad * grad;
+      }
       norm = Math.sqrt(norm) || 1;
-      for (let j = 0; j < vec.length; j++) vec[j] /= norm;
+      for (var j = 0; j < 1024; j++) vec[j] /= norm;
       return vec;
     }
 
     function classify(vec) {
       if (samples.length === 0) return null;
-      const scored = samples.map(s => {
-        let dot = 0;
-        const sv = s.vec;
-        for (let i = 0; i < vec.length; i++) dot += vec[i] * sv[i];
+      var scored = samples.map(function(s) {
+        var dot = 0;
+        for (var i = 0; i < 1024; i++) dot += vec[i] * s.vec[i];
         return { classId: s.classId, sim: dot };
       });
-
-      scored.sort((a, b) => b.sim - a.sim);
-      const topK = scored.slice(0, Math.min(7, scored.length));
-
-      const weights = {};
-      let totalW = 0;
-      topK.forEach(item => {
-        const w = Math.max(0, item.sim) ** 4;
+      scored.sort(function(a, b) { return b.sim - a.sim; });
+      var topK = scored.slice(0, Math.min(7, scored.length));
+      var weights = {}, totalW = 0;
+      topK.forEach(function(item) {
+        var w = Math.pow(Math.max(0, item.sim), 4);
         weights[item.classId] = (weights[item.classId] || 0) + w;
         totalW += w;
       });
-
-      let bestId = topK[0].classId;
-      let bestScore = 0;
-      Object.keys(weights).forEach(id => {
-        if (weights[id] > bestScore) {
-          bestScore = weights[id];
-          bestId = Number(id);
-        }
+      var bestId = topK[0].classId, bestScore = 0;
+      Object.keys(weights).forEach(function(id) {
+        if (weights[id] > bestScore) { bestScore = weights[id]; bestId = Number(id); }
       });
-
-      const rawSim = Math.max(0, topK[0].sim);
-      const ratio = totalW > 0 ? bestScore / totalW : 0;
-      const conf = Math.round(Math.min(99, rawSim * ratio * 105));
-      return { classId: bestId, confidence: conf };
+      var rawSim = Math.max(0, topK[0].sim);
+      var ratio = totalW > 0 ? bestScore / totalW : 0;
+      return { classId: bestId, confidence: Math.round(Math.min(99, rawSim * ratio * 105)) };
     }
 
     function captureThumb() {
       try {
-        const vw = video.videoWidth || 640;
-        const vh = video.videoHeight || 480;
-        const side = (Math.min(vw, vh) * 0.6) / zoom;
+        var vw = video.videoWidth || 640, vh = video.videoHeight || 480;
+        var side = (Math.min(vw, vh) * 0.6) / zoom;
         thumbCtx.drawImage(video, (vw - side) / 2, (vh - side) / 2, side, side, 0, 0, 80, 80);
         return thumbCanvas.toDataURL('image/jpeg', 0.7);
-      } catch (_) { return ''; }
+      } catch (e) { return ''; }
     }
-
-    window.bootVisionAI = async function() {
-      if (isBooting) return;
-      isBooting = true;
-      startBtn.textContent = '⏳ Запрос камеры...';
-      debugInfo.textContent = 'Нажатие зафиксировано! Запрашиваем камеру у Safari...';
-
-      try {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          throw new Error('Браузер не поддерживает getUserMedia или страница открыта без HTTPS.');
-        }
-
-        if (stream) stream.getTracks().forEach(t => t.stop());
-
-        try {
-          stream = await navigator.mediaDevices.getUserMedia({
-            audio: false,
-            video: { facingMode: { ideal: facingMode } }
-          });
-        } catch (e1) {
-          debugInfo.textContent = 'Пробуем запасной режим камеры...';
-          stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
-        }
-
-        video.srcObject = stream;
-        track = stream.getVideoTracks()[0];
-        await video.play().catch(() => {});
-
-        startOverlay.style.display = 'none';
-        statusDot.classList.add('ready');
-        statusText.textContent = 'ИИ активен';
-        loadState();
-        renderClasses();
-        renderLogs();
-        requestAnimationFrame(loop);
-      } catch (err) {
-        isBooting = false;
-        startBtn.textContent = '🔄 Повторить запуск';
-        debugInfo.textContent = 'Ошибка: ' + (err.message || err.name || 'нет доступа');
-        overlayText.innerHTML = `<span style="color:#FF453A;font-weight:700;">Не удалось открыть камеру</span><br>${err.message || ''}<br><br>Проверьте: <b>Настройки iPhone → Safari → Камера → Разрешить</b>.`;
-      }
-    };
-
-    startBtn.addEventListener('touchend', function(e) {
-      e.preventDefault();
-      window.bootVisionAI();
-    }, { passive: false });
 
     function loop() {
       if (scanMode !== 'manual' && !scanPaused && samples.length > 0 && video.readyState >= 2) {
@@ -466,14 +415,12 @@
         if (manual) alert('Сначала обучите хотя бы один класс.');
         return;
       }
-      const vec = extractFeatures();
-      const res = classify(vec);
+      var res = classify(extractFeatures());
       if (!res) return;
-
-      const cls = classes.find(c => c.id === res.classId);
+      var cls = classes.find(function(c) { return c.id === res.classId; });
       predLabel.textContent = cls ? cls.name : 'Неизвестно';
-      predConf.textContent = `${res.confidence}%`;
-      predBar.style.width = `${res.confidence}%`;
+      predConf.textContent = res.confidence + '%';
+      predBar.style.width = res.confidence + '%';
 
       if (cls && cls.thumb) {
         predThumb.src = cls.thumb;
@@ -493,38 +440,32 @@
     }
 
     function triggerHit(cls, conf, force) {
-      const now = Date.now();
+      var now = Date.now();
       if (!force && (activeId === cls.id || now - lastHitTime < 1200)) return;
       activeId = cls.id;
       lastHitTime = now;
-
       cls.hits = (cls.hits || 0) + 1;
-      const badge = document.getElementById(`hits-${cls.id}`);
-      if (badge) badge.textContent = `×${cls.hits}`;
+      var badge = document.getElementById('hits-' + cls.id);
+      if (badge) badge.textContent = '×' + cls.hits;
 
       logs.unshift({
         date: new Date().toLocaleDateString('ru-RU'),
         time: new Date().toLocaleTimeString('ru-RU'),
-        label: cls.name,
-        conf,
-        num: cls.hits
+        label: cls.name, conf: conf, num: cls.hits
       });
       if (logs.length > 300) logs.pop();
-
-      renderLogs();
-      saveState();
-      beep();
+      renderLogs(); saveState(); beep();
 
       if (voiceOn && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(cls.name);
+        var u = new SpeechSynthesisUtterance(cls.name);
         u.lang = 'ru-RU';
         window.speechSynthesis.speak(u);
       }
 
       if (scanMode === 'single') {
         scanPaused = true;
-        statusDot.className = 'dot';
+        statusDot.style.background = '#FF9F0A';
         statusText.textContent = 'Пауза';
         triggerBtn.textContent = '▶ Дальше';
         triggerBtn.style.display = 'inline-block';
@@ -536,62 +477,57 @@
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === 'suspended') audioCtx.resume();
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
         o.frequency.value = 920;
         g.gain.setValueAtTime(0.16, audioCtx.currentTime);
         g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
         o.connect(g); g.connect(audioCtx.destination);
         o.start(); o.stop(audioCtx.currentTime + 0.1);
-      } catch (_) {}
+      } catch (e) {}
       if (navigator.vibrate) navigator.vibrate(40);
     }
 
     function addSample(id) {
       if (video.readyState < 2) return;
-      const vec = extractFeatures();
-      samples.push({ classId: id, vec: Array.from(vec) });
-      const cls = classes.find(c => c.id === id);
+      samples.push({ classId: id, vec: extractFeatures() });
+      var cls = classes.find(function(c) { return c.id === id; });
       if (cls) {
         cls.count++;
-        const el = document.getElementById(`cnt-${id}`);
-        if (el) el.textContent = `${cls.count} кадров`;
+        var el = document.getElementById('cnt-' + id);
+        if (el) el.textContent = cls.count + ' кадров';
       }
     }
 
     function renderClasses() {
       classesGrid.innerHTML = '';
-      classes.forEach(cls => {
-        const btn = document.createElement('div');
+      classes.forEach(function(cls) {
+        var btn = document.createElement('div');
         btn.className = 'class-btn';
-        btn.innerHTML = `
-          ${!cls.isBg ? `<span class="hit-badge" id="hits-${cls.id}">×${cls.hits || 0}</span>` : ''}
-          ${!cls.isBg ? `<span class="del-class" data-del="${cls.id}">✕</span>` : ''}
-          ${cls.thumb ? `<img class="class-thumb" src="${cls.thumb}" />` : `<div class="class-ph">${cls.isBg ? '🖼' : '📷'}</div>`}
-          <span class="class-name">${cls.name}</span>
-          <span class="class-count" id="cnt-${cls.id}">${cls.count} кадров</span>
-          <span class="rename-link" data-ren="${cls.id}">изменить</span>
-        `;
+        btn.innerHTML =
+          (!cls.isBg ? '<span class="hit-badge" id="hits-' + cls.id + '">×' + (cls.hits || 0) + '</span>' : '') +
+          (!cls.isBg ? '<span class="del-class" data-del="' + cls.id + '">✕</span>' : '') +
+          (cls.thumb ? '<img class="class-thumb" src="' + cls.thumb + '" />' : '<div class="class-ph">' + (cls.isBg ? '🖼' : '📷') + '</div>') +
+          '<span class="class-name">' + cls.name + '</span>' +
+          '<span class="class-count" id="cnt-' + cls.id + '">' + cls.count + ' кадров</span>' +
+          '<span class="rename-link" data-ren="' + cls.id + '">изменить</span>';
 
-        const start = (e) => {
+        function start(e) {
           if (e.target.dataset.ren !== undefined || e.target.dataset.del !== undefined) return;
           e.preventDefault();
           trainingId = cls.id;
           btn.classList.add('training');
-          const shot = captureThumb();
+          var shot = captureThumb();
           if (shot) cls.thumb = shot;
           addSample(cls.id);
-          trainTimer = setInterval(() => addSample(cls.id), 90);
-        };
-        const stop = () => {
+          trainTimer = setInterval(function() { addSample(cls.id); }, 90);
+        }
+        function stop() {
           if (trainingId === null) return;
           clearInterval(trainTimer);
           btn.classList.remove('training');
           trainingId = null;
-          renderClasses();
-          renderStats();
-          saveState();
-        };
+          renderClasses(); renderStats(); saveState();
+        }
 
         btn.addEventListener('touchstart', start, { passive: false });
         btn.addEventListener('touchend', stop);
@@ -602,11 +538,11 @@
         classesGrid.appendChild(btn);
       });
 
-      const add = document.createElement('div');
+      var add = document.createElement('div');
       add.className = 'class-btn add-btn';
-      add.innerHTML = `<span style="font-size:22px;">＋</span><span style="font-size:12px;font-weight:600;">Добавить</span>`;
-      add.addEventListener('click', () => {
-        const name = prompt('Название объекта:', `Объект ${classes.length}`);
+      add.innerHTML = '<span style="font-size:22px;">＋</span><span style="font-size:12px;font-weight:600;">Добавить</span>';
+      add.addEventListener('click', function() {
+        var name = prompt('Название объекта:', 'Объект ' + classes.length);
         if (name && name.trim()) {
           classes.push({ id: nextId++, name: name.trim(), count: 0, hits: 0, thumb: '', isBg: false });
           renderClasses(); renderStats(); saveState();
@@ -615,125 +551,121 @@
       classesGrid.appendChild(add);
     }
 
-    classesGrid.addEventListener('click', (e) => {
+    classesGrid.addEventListener('click', function(e) {
       if (e.target.dataset.ren !== undefined) {
-        const id = Number(e.target.dataset.ren);
-        const cls = classes.find(c => c.id === id);
-        const n = cls && prompt('Новое название:', cls.name);
+        var id = Number(e.target.dataset.ren);
+        var cls = classes.find(function(c) { return c.id === id; });
+        var n = cls && prompt('Новое название:', cls.name);
         if (n && n.trim()) { cls.name = n.trim(); renderClasses(); renderStats(); saveState(); }
       } else if (e.target.dataset.del !== undefined) {
-        const id = Number(e.target.dataset.del);
+        var did = Number(e.target.dataset.del);
         if (classes.length <= 2) return alert('Нужно минимум 2 класса.');
-        classes = classes.filter(c => c.id !== id);
-        samples = samples.filter(s => s.classId !== id);
+        classes = classes.filter(function(c) { return c.id !== did; });
+        samples = samples.filter(function(s) { return s.classId !== did; });
         renderClasses(); renderStats(); saveState();
       }
     });
 
-    zoomSlider.addEventListener('input', (e) => {
+    zoomSlider.addEventListener('input', function(e) {
       zoom = Number(e.target.value);
-      zoomVal.textContent = `${zoom.toFixed(1)}×`;
-      const m = facingMode === 'user' ? -1 : 1;
-      video.style.transform = `scaleX(${m * zoom}) scaleY(${zoom})`;
+      zoomVal.textContent = zoom.toFixed(1) + '×';
+      var m = facingMode === 'user' ? -1 : 1;
+      video.style.transform = 'scaleX(' + (m * zoom) + ') scaleY(' + zoom + ')';
     });
 
-    threshSlider.addEventListener('input', (e) => {
+    threshSlider.addEventListener('input', function(e) {
       threshold = Number(e.target.value);
-      threshVal.textContent = `${threshold}%`;
-      threshMarker.style.left = `${threshold}%`;
+      threshVal.textContent = threshold + '%';
+      threshMarker.style.left = threshold + '%';
     });
     threshSlider.addEventListener('change', saveState);
 
-    modeBtn.addEventListener('click', () => {
+    modeBtn.addEventListener('click', function() {
       scanMode = scanMode === 'auto' ? 'single' : scanMode === 'single' ? 'manual' : 'auto';
       scanPaused = false; activeId = null;
       modeBtn.textContent = scanMode === 'auto' ? '⚡ Авто' : scanMode === 'single' ? '⏸ Пауза' : '🎯 Ручной';
-      modeBtn.classList.toggle('manual', scanMode !== 'auto');
       triggerBtn.style.display = scanMode === 'manual' ? 'inline-block' : 'none';
       triggerBtn.textContent = '📸 Скан';
-      statusDot.className = 'dot ready';
+      statusDot.style.background = '#30D158';
       statusText.textContent = 'ИИ активен';
     });
 
-    triggerBtn.addEventListener('click', () => {
+    triggerBtn.addEventListener('click', function() {
       if (scanMode === 'single' && scanPaused) {
         scanPaused = false; activeId = null;
         triggerBtn.style.display = 'none';
-        statusDot.className = 'dot ready';
+        statusDot.style.background = '#30D158';
         statusText.textContent = 'ИИ активен';
       } else if (scanMode === 'manual') {
         runStep(true);
       }
     });
 
-    beepBtn.classList.add('active');
-    beepBtn.addEventListener('click', () => {
+    beepBtn.addEventListener('click', function() {
       beepOn = !beepOn;
       beepBtn.textContent = beepOn ? '🔔' : '🔕';
       beepBtn.classList.toggle('active', beepOn);
       if (beepOn) beep();
     });
 
-    voiceBtn.addEventListener('click', () => {
+    voiceBtn.addEventListener('click', function() {
       voiceOn = !voiceOn;
       voiceBtn.textContent = voiceOn ? '🔊' : '🔇';
       voiceBtn.classList.toggle('active', voiceOn);
     });
 
-    torchBtn.addEventListener('click', async () => {
+    torchBtn.addEventListener('click', function() {
       if (!track) return;
       torchOn = !torchOn;
-      try {
-        await track.applyConstraints({ advanced: [{ torch: torchOn }] });
+      track.applyConstraints({ advanced: [{ torch: torchOn }] }).then(function() {
         torchBtn.classList.toggle('torch-on', torchOn);
-      } catch (_) { torchOn = false; alert('Фонарик недоступен'); }
+      }).catch(function() { torchOn = false; alert('Фонарик недоступен'); });
     });
 
-    flipBtn.addEventListener('click', () => {
+    flipBtn.addEventListener('click', function() {
       facingMode = facingMode === 'environment' ? 'user' : 'environment';
-      isBooting = false;
-      window.bootVisionAI();
+      bootCamera();
     });
 
     function renderStats() {
-      const targets = classes.filter(c => !c.isBg);
-      const total = targets.reduce((s, c) => s + (c.hits || 0), 0);
-      statsStrip.innerHTML = `<div class="stat-chip"><div style="font-size:11px;color:var(--sub)">Всего</div><div style="font-size:18px;font-weight:700;color:var(--accent)">${total}</div></div>` +
-        targets.map(c => `<div class="stat-chip"><div style="font-size:11px;color:var(--sub)">${c.name}</div><div style="font-size:18px;font-weight:700;color:var(--green)">${c.hits || 0}</div></div>`).join('');
+      var targets = classes.filter(function(c) { return !c.isBg; });
+      var total = targets.reduce(function(s, c) { return s + (c.hits || 0); }, 0);
+      statsStrip.innerHTML = '<div class="stat-chip"><div style="font-size:11px;color:rgba(255,255,255,0.6)">Всего</div><div style="font-size:18px;font-weight:700;color:#0A84FF">' + total + '</div></div>' +
+        targets.map(function(c) { return '<div class="stat-chip"><div style="font-size:11px;color:rgba(255,255,255,0.6)">' + c.name + '</div><div style="font-size:18px;font-weight:700;color:#30D158">' + (c.hits || 0) + '</div></div>'; }).join('');
     }
 
     function renderLogs() {
       renderStats();
-      const total = classes.filter(c => !c.isBg).reduce((s, c) => s + (c.hits || 0), 0);
+      var total = classes.filter(function(c) { return !c.isBg; }).reduce(function(s, c) { return s + (c.hits || 0); }, 0);
       logCounter.style.display = total > 0 ? 'flex' : 'none';
       logCounter.textContent = total > 99 ? '99+' : total;
       logList.innerHTML = logs.length === 0
-        ? `<div style="text-align:center;color:var(--sub);padding:24px;font-size:13px;">Событий пока нет</div>`
-        : logs.map(l => `<div class="log-item"><div><div style="font-weight:600;font-size:14px">${l.label} #${l.num}</div><div style="font-size:11px;color:var(--sub)">${l.date} ${l.time}</div></div><div style="color:var(--green);font-weight:700">${l.conf}%</div></div>`).join('');
+        ? '<div style="text-align:center;color:rgba(255,255,255,0.5);padding:24px;font-size:13px;">Событий пока нет</div>'
+        : logs.map(function(l) { return '<div class="log-item"><div><div style="font-weight:600;font-size:14px">' + l.label + ' #' + l.num + '</div><div style="font-size:11px;color:rgba(255,255,255,0.5)">' + l.date + ' ' + l.time + '</div></div><div style="color:#30D158;font-weight:700">' + l.conf + '%</div></div>'; }).join('');
     }
 
-    logBtn.addEventListener('click', () => { renderLogs(); logModal.classList.add('open'); });
-    closeLogBtn.addEventListener('click', () => logModal.classList.remove('open'));
+    logBtn.addEventListener('click', function() { renderLogs(); logModal.classList.add('open'); });
+    closeLogBtn.addEventListener('click', function() { logModal.classList.remove('open'); });
 
-    document.getElementById('clearLogBtn').addEventListener('click', () => {
-      logs = []; classes.forEach(c => c.hits = 0); activeId = null;
+    document.getElementById('clearLogBtn').addEventListener('click', function() {
+      logs = []; classes.forEach(function(c) { c.hits = 0; }); activeId = null;
       renderClasses(); renderLogs(); saveState();
     });
 
-    document.getElementById('csvBtn').addEventListener('click', () => {
+    document.getElementById('csvBtn').addEventListener('click', function() {
       if (!logs.length) return alert('Журнал пуст');
-      const csv = '﻿Дата;Время;Объект;Номер;Уверенность
-' + logs.map(l => `${l.date};${l.time};"${l.label}";${l.num};${l.conf}%`).join('
+      var csv = '﻿Дата;Время;Объект;Номер;Уверенность
+' + logs.map(function(l) { return l.date + ';' + l.time + ';"' + l.label + '";' + l.num + ';' + l.conf + '%'; }).join('
 ');
-      const a = document.createElement('a');
+      var a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
       a.download = 'vision-ai-report.csv'; a.click();
     });
 
-    document.getElementById('resetBtn').addEventListener('click', () => {
+    document.getElementById('resetBtn').addEventListener('click', function() {
       if (!confirm('Сбросить всё обучение?')) return;
       samples = []; logs = []; activeId = null;
-      classes.forEach(c => { c.count = 0; c.hits = 0; c.thumb = ''; });
+      classes.forEach(function(c) { c.count = 0; c.hits = 0; c.thumb = ''; });
       predLabel.textContent = 'Ожидание примеров'; predConf.textContent = '0%'; predBar.style.width = '0%';
       predThumb.style.display = 'none';
       renderClasses(); renderLogs(); saveState();
@@ -741,42 +673,42 @@
 
     function saveState() {
       try {
-        localStorage.setItem('vision_ai_local_v1', JSON.stringify({ classes, samples, nextId, logs, threshold }));
+        localStorage.setItem('vision_ai_local_v2', JSON.stringify({ classes: classes, samples: samples, nextId: nextId, logs: logs, threshold: threshold }));
         dbStatus.textContent = 'Сохранено ✓';
-      } catch (_) { dbStatus.textContent = 'Память заполнена'; }
+      } catch (e) { dbStatus.textContent = 'Память заполнена'; }
     }
 
     function loadState() {
       try {
-        const raw = localStorage.getItem('vision_ai_local_v1');
+        var raw = localStorage.getItem('vision_ai_local_v2');
         if (!raw) return;
-        const d = JSON.parse(raw);
+        var d = JSON.parse(raw);
         if (d.classes) classes = d.classes;
         if (d.samples) samples = d.samples;
         if (d.nextId) nextId = d.nextId;
         if (d.logs) logs = d.logs;
-        if (d.threshold) { threshold = d.threshold; threshSlider.value = threshold; threshVal.textContent = `${threshold}%`; threshMarker.style.left = `${threshold}%`; }
+        if (d.threshold) { threshold = d.threshold; threshSlider.value = threshold; threshVal.textContent = threshold + '%'; threshMarker.style.left = threshold + '%'; }
         dbStatus.textContent = 'Восстановлено ✓';
-      } catch (_) {}
+      } catch (e) {}
     }
 
-    document.getElementById('exportBtn').addEventListener('click', () => {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify({ classes, samples, nextId, threshold })], { type: 'application/json' }));
+    document.getElementById('exportBtn').addEventListener('click', function() {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ classes: classes, samples: samples, nextId: nextId, threshold: threshold })], { type: 'application/json' }));
       a.download = 'vision-ai-local.json'; a.click();
     });
 
-    const fileInput = document.getElementById('fileInput');
-    document.getElementById('importBtn').addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      const r = new FileReader();
-      r.onload = (ev) => {
+    var fileInput = document.getElementById('fileInput');
+    document.getElementById('importBtn').addEventListener('click', function() { fileInput.click(); });
+    fileInput.addEventListener('change', function(e) {
+      var f = e.target.files[0]; if (!f) return;
+      var r = new FileReader();
+      r.onload = function(ev) {
         try {
-          const d = JSON.parse(ev.target.result);
+          var d = JSON.parse(ev.target.result);
           classes = d.classes; samples = d.samples; nextId = d.nextId || classes.length;
           renderClasses(); renderLogs(); saveState(); alert('Модель загружена!');
-        } catch (_) { alert('Ошибка файла'); }
+        } catch (err) { alert('Ошибка файла'); }
       };
       r.readAsText(f);
     });
