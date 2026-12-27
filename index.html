@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>VisionAI v10</title>
+  <title>VisionAI v11</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -23,13 +23,13 @@
       border: 1px solid rgba(48, 209, 88, 0.4);
       padding: 5px 14px; border-radius: 99px; font-size: 13px; font-weight: 700;
     }
-    .start-btn {
+    .start-link {
       display: block; width: 100%; max-width: 290px;
-      background: #0A84FF; color: #fff; border: none;
+      background: #0A84FF; color: #fff; text-decoration: none;
       padding: 18px 24px; border-radius: 18px; font-size: 18px; font-weight: 700;
-      cursor: pointer; -webkit-appearance: none;
+      cursor: pointer; -webkit-tap-highlight-color: rgba(255,255,255,0.2);
     }
-    .start-btn:active { background: #005BB5; }
+    .start-link:active { background: #005BB5; }
     #appScreen {
       display: none; width: 100%; height: 100%; flex-direction: column;
     }
@@ -137,14 +137,14 @@
 <body>
 
   <div id="startScreen">
-    <div class="ver-pill">Сборка v10 — Автономная</div>
+    <div class="ver-pill">Сборка v11 — Прямой запуск</div>
     <div style="font-size: 48px;">🧠</div>
     <div style="font-size: 22px; font-weight: 700;">VisionAI Local</div>
     <div style="font-size: 13px; color: rgba(255,255,255,0.7); max-width: 280px;" id="overlayText">
-      Работает на процессоре iPhone без интернета и серверов Google.
+      Автономный ИИ на процессоре iPhone без серверов Google.
     </div>
-    <button type="button" class="start-btn" id="startBtn" onclick="startApp()">📷 Запустить камеру</button>
-    <div style="font-size: 13px; color: #64D2FF; max-width: 290px;" id="debugInfo">JS загружен ✓ Нажмите кнопку</div>
+    <a href="#run" class="start-link" id="startBtn">📷 Запустить камеру</a>
+    <div style="font-size: 13px; color: #64D2FF; max-width: 290px;" id="debugInfo">Готов к запуску ✓</div>
   </div>
 
   <div id="appScreen">
@@ -228,11 +228,10 @@
   </div>
 
   <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then(function(regs) {
-        for (var i = 0; i < regs.length; i++) { regs[i].unregister(); }
-      }).catch(function() {});
-    }
+    window.onerror = function(msg, url, line) {
+      var d = document.getElementById('debugInfo');
+      if (d) { d.style.color = '#FF453A'; d.textContent = 'Ошибка JS: ' + msg + ' (стр. ' + line + ')'; }
+    };
 
     var startScreen = document.getElementById('startScreen');
     var appScreen = document.getElementById('appScreen');
@@ -306,19 +305,28 @@
 
     function startApp() {
       debugInfo.style.color = '#30D158';
-      debugInfo.textContent = 'Кнопка сработала! Запрос камеры...';
+      debugInfo.textContent = 'Переход в режим камеры...';
       startBtn.textContent = '⏳ Подключение...';
 
+      // Сразу открываем основной экран приложения
+      startScreen.style.display = 'none';
+      appScreen.style.display = 'flex';
+      loadState();
+      renderClasses();
+      renderLogs();
+
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        debugInfo.style.color = '#FF453A';
-        debugInfo.textContent = 'Ошибка: страница открыта не через Safari (нет доступа к камере).';
-        startBtn.textContent = '📷 Запустить камеру';
+        statusDot.style.background = '#FF453A';
+        statusText.textContent = 'Нет API камеры (нужен HTTPS)';
         return;
       }
 
       if (stream) {
         stream.getTracks().forEach(function(t) { t.stop(); });
       }
+
+      statusDot.style.background = '#FF9F0A';
+      statusText.textContent = 'Запрос камеры...';
 
       navigator.mediaDevices.getUserMedia({
         audio: false,
@@ -330,19 +338,32 @@
         video.srcObject = s;
         track = s.getVideoTracks()[0];
         video.play().catch(function() {});
-
-        startScreen.style.display = 'none';
-        appScreen.style.display = 'flex';
-        loadState();
-        renderClasses();
-        renderLogs();
+        statusDot.style.background = '#30D158';
+        statusText.textContent = 'ИИ активен';
         requestAnimationFrame(loop);
       }).catch(function(err) {
-        startBtn.textContent = '🔄 Повторить';
-        debugInfo.style.color = '#FF453A';
-        debugInfo.textContent = 'Отказ камеры: ' + (err.name || err.message);
-        overlayText.innerHTML = '<span style="color:#FF453A;font-weight:700;">Доступ к камере запрещен</span><br>Откройте Настройки iPhone -> Safari -> Камера -> Разрешить.';
+        statusDot.style.background = '#FF453A';
+        statusText.textContent = 'Камера запрещена: ' + (err.name || 'ошибка');
+        alert('Разрешите доступ к камере: Настройки iPhone -> Safari -> Камера -> Разрешить.');
       });
+    }
+
+    // Срабатывает и по нажатию на ссылку #run, и по изменению hash, и по тапу
+    window.addEventListener('hashchange', function() {
+      if (location.hash === '#run') {
+        history.replaceState(null, '', location.pathname);
+        startApp();
+      }
+    });
+
+    startBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      startApp();
+    });
+
+    // Автозапуск, если пользователь перешел по ссылке с #run
+    if (location.hash === '#run') {
+      startApp();
     }
 
     function extractFeatures() {
@@ -675,14 +696,14 @@
 
     function saveState() {
       try {
-        localStorage.setItem('vision_ai_local_v10', JSON.stringify({ classes: classes, samples: samples, nextId: nextId, logs: logs, threshold: threshold }));
+        localStorage.setItem('vision_ai_local_v11', JSON.stringify({ classes: classes, samples: samples, nextId: nextId, logs: logs, threshold: threshold }));
         dbStatus.textContent = 'Сохранено ✓';
       } catch (e) { dbStatus.textContent = 'Память заполнена'; }
     }
 
     function loadState() {
       try {
-        var raw = localStorage.getItem('vision_ai_local_v10');
+        var raw = localStorage.getItem('vision_ai_local_v11');
         if (!raw) return;
         var d = JSON.parse(raw);
         if (d.classes) classes = d.classes;
@@ -697,7 +718,7 @@
     document.getElementById('exportBtn').addEventListener('click', function() {
       var a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify({ classes: classes, samples: samples, nextId: nextId, threshold: threshold })], { type: 'application/json' }));
-      a.download = 'vision-ai-v10.json'; a.click();
+      a.download = 'vision-ai-v11.json'; a.click();
     });
 
     var fileInput = document.getElementById('fileInput');
