@@ -5,704 +5,154 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="VisionAI Ultra" />
+  <meta name="apple-mobile-web-app-title" content="VisionAI Local" />
   <link rel="manifest" href="manifest.json" />
-  <title>VisionAI Ultra — Карманная нейросеть</title>
-
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/knn-classifier@1.2.4/dist/knn-classifier.min.js"></script>
-
+  <title>VisionAI Local — Автономный ИИ</title>
   <style>
     :root {
-      --bg: #000000;
-      --glass: rgba(28, 28, 30, 0.74);
-      --glass-border: rgba(255, 255, 255, 0.14);
+      --bg: #000;
+      --glass: rgba(28, 28, 30, 0.78);
+      --border: rgba(255, 255, 255, 0.15);
       --accent: #0A84FF;
       --green: #30D158;
       --orange: #FF9F0A;
-      --purple: #BF5AF2;
-      --pink: #FF375F;
       --teal: #64D2FF;
       --red: #FF453A;
-      --text: #FFFFFF;
-      --subtext: rgba(235, 235, 245, 0.6);
+      --text: #fff;
+      --sub: rgba(235, 235, 245, 0.6);
     }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-      margin: 0;
-      padding: 0;
-    }
-
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; margin: 0; padding: 0; }
     body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-      height: 100dvh;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+      height: 100dvh; overflow: hidden; display: flex; flex-direction: column;
     }
-
-    .camera-wrap {
-      position: relative;
-      flex: 1;
-      width: 100%;
-      overflow: hidden;
-      background: #111;
-    }
-
-    video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transform: scaleX(1);
-      transform-origin: center center;
-      transition: transform 0.1s ease-out;
-    }
-
+    .camera-wrap { position: relative; flex: 1; width: 100%; overflow: hidden; background: #111; }
+    video { width: 100%; height: 100%; object-fit: cover; transform-origin: center; }
     .top-bar {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
+      position: absolute; top: 0; left: 0; right: 0;
       padding: calc(env(safe-area-inset-top, 16px) + 10px) 12px 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: linear-gradient(to bottom, rgba(0,0,0,0.84), transparent);
-      z-index: 10;
+      display: flex; justify-content: space-between; align-items: center;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.85), transparent); z-index: 10;
     }
-
     .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--glass);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--glass-border);
-      padding: 6px 10px;
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border); padding: 6px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;
     }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--orange);
-      animation: pulse 1.4s infinite;
-    }
-
-    .dot.ready {
-      background: var(--green);
-      animation: none;
-    }
-
-    .dot.paused {
-      background: var(--orange);
-      animation: none;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.8); }
-    }
-
-    .top-actions {
-      display: flex;
-      gap: 6px;
-    }
-
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); }
+    .dot.ready { background: var(--green); }
+    .top-actions { display: flex; gap: 6px; }
     .icon-btn {
-      position: relative;
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: var(--glass);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--glass-border);
-      color: #fff;
-      font-size: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
+      position: relative; width: 34px; height: 34px; border-radius: 50%;
+      background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border); color: #fff; font-size: 14px;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
     }
-
-    .icon-btn.active {
-      background: var(--accent);
-      border-color: var(--accent);
-    }
-
-    .icon-btn.torch-on {
-      background: var(--orange);
-      border-color: var(--orange);
-      color: #000;
-    }
-
+    .icon-btn.active { background: var(--accent); border-color: var(--accent); }
+    .icon-btn.torch-on { background: var(--orange); color: #000; }
     .log-counter {
-      position: absolute;
-      top: -4px;
-      right: -4px;
-      background: var(--red);
-      color: #fff;
-      font-size: 10px;
-      font-weight: 700;
-      min-width: 16px;
-      height: 16px;
-      padding: 0 4px;
-      border-radius: 99px;
-      display: none;
-      align-items: center;
-      justify-content: center;
+      position: absolute; top: -4px; right: -4px; background: var(--red); color: #fff;
+      font-size: 10px; font-weight: 700; min-width: 16px; height: 16px; padding: 0 4px;
+      border-radius: 99px; display: none; align-items: center; justify-content: center;
     }
-
     .reticle {
-      position: absolute;
-      top: 32%;
-      left: 50%;
-      width: 195px;
-      height: 195px;
-      transform: translate(-50%, -50%);
-      border: 1.5px solid rgba(255, 255, 255, 0.28);
-      border-radius: 28px;
-      pointer-events: none;
-      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.18);
-      transition: border-color 0.2s, transform 0.2s;
+      position: absolute; top: 33%; left: 50%; width: 190px; height: 190px;
+      transform: translate(-50%, -50%); border: 1.5px solid rgba(255,255,255,0.3);
+      border-radius: 26px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(0,0,0,0.2);
+      transition: border-color 0.15s, transform 0.15s;
     }
-
-    .reticle.detected {
-      border-color: var(--green);
-      border-width: 2.5px;
-      transform: translate(-50%, -50%) scale(1.03);
+    .reticle.detected { border-color: var(--green); border-width: 2.5px; transform: translate(-50%, -50%) scale(1.03); }
+    .cam-controls {
+      position: absolute; bottom: 26px; left: 12px; right: 12px;
+      display: flex; align-items: center; justify-content: center; gap: 8px; z-index: 12;
     }
-
-    .cam-controls-bar {
-      position: absolute;
-      bottom: 28px;
-      left: 12px;
-      right: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      z-index: 12;
-    }
-
     .zoom-pill {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--glass);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--glass-border);
-      padding: 6px 12px;
-      border-radius: 99px;
-      flex: 1;
-      max-width: 220px;
+      display: flex; align-items: center; gap: 8px; background: var(--glass);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border); padding: 6px 12px; border-radius: 99px; flex: 1; max-width: 210px;
     }
-
-    .zoom-label {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--orange);
-      min-width: 32px;
-      text-align: center;
-      font-variant-numeric: tabular-nums;
-    }
-
+    .zoom-label { font-size: 11px; font-weight: 700; color: var(--orange); min-width: 32px; text-align: center; }
     .mode-pill {
-      background: var(--glass);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--glass-border);
-      color: #fff;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 8px 12px;
-      border-radius: 99px;
-      cursor: pointer;
-      white-space: nowrap;
+      background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border); color: #fff; font-size: 11px; font-weight: 700;
+      padding: 8px 12px; border-radius: 99px; cursor: pointer;
     }
-
-    .mode-pill.manual {
-      background: rgba(255, 159, 10, 0.25);
-      border-color: var(--orange);
-      color: var(--orange);
+    .mode-pill.manual { background: rgba(255,159,10,0.25); border-color: var(--orange); color: var(--orange); }
+    .scan-btn {
+      background: var(--accent); border: none; color: #fff; font-size: 12px; font-weight: 700;
+      padding: 8px 14px; border-radius: 99px; cursor: pointer; display: none;
     }
-
-    .scan-trigger-btn {
-      background: var(--accent);
-      border: none;
-      color: #fff;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 8px 14px;
-      border-radius: 99px;
-      cursor: pointer;
-      box-shadow: 0 4px 14px rgba(10, 132, 255, 0.45);
-      display: none;
-      white-space: nowrap;
-    }
-
-    .scan-trigger-btn:active {
-      transform: scale(0.94);
-    }
-
-    input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      flex: 1;
-      height: 4px;
-      background: rgba(255, 255, 255, 0.22);
-      border-radius: 99px;
-      outline: none;
-    }
-
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 17px;
-      height: 17px;
-      border-radius: 50%;
-      background: #fff;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-      cursor: pointer;
-    }
-
+    input[type="range"] { -webkit-appearance: none; flex: 1; height: 4px; background: rgba(255,255,255,0.25); border-radius: 99px; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 17px; height: 17px; border-radius: 50%; background: #fff; }
     .bottom-sheet {
-      position: relative;
-      background: rgba(18, 18, 20, 0.95);
-      backdrop-filter: blur(28px);
-      -webkit-backdrop-filter: blur(28px);
-      border-top: 1px solid var(--glass-border);
-      border-radius: 26px 26px 0 0;
-      margin-top: -20px;
+      position: relative; background: rgba(18,18,20,0.96); border-top: 1px solid var(--border);
+      border-radius: 26px 26px 0 0; margin-top: -20px;
       padding: 12px 14px calc(env(safe-area-inset-bottom, 14px) + 10px);
-      z-index: 20;
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-      max-height: 62dvh;
+      z-index: 20; display: flex; flex-direction: column; gap: 9px; max-height: 62dvh;
     }
-
-    .prediction-card {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--glass-border);
-      border-radius: 18px;
-      padding: 10px 13px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
+    .pred-card {
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+      border-radius: 18px; padding: 10px 13px; display: flex; flex-direction: column; gap: 7px;
     }
-
-    .pred-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .pred-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-
-    .pred-thumb {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      object-fit: cover;
-      border: 1px solid var(--glass-border);
-      display: none;
-      flex-shrink: 0;
-    }
-
-    .pred-title {
-      font-size: 17px;
-      font-weight: 700;
-      letter-spacing: -0.3px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .pred-conf {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--green);
-      font-variant-numeric: tabular-nums;
-      flex-shrink: 0;
-    }
-
-    .progress-track {
-      position: relative;
-      width: 100%;
-      height: 7px;
-      background: rgba(255, 255, 255, 0.12);
-      border-radius: 99px;
-      overflow: hidden;
-    }
-
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--accent), var(--green));
-      border-radius: 99px;
-      transition: width 0.12s ease-out;
-    }
-
-    .threshold-marker {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      width: 2px;
-      background: #fff;
-      opacity: 0.85;
-      left: 85%;
-    }
-
-    .threshold-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding-top: 2px;
-      border-top: 1px solid rgba(255, 255, 255, 0.07);
-    }
-
-    .threshold-text {
-      font-size: 11px;
-      color: var(--subtext);
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .threshold-text strong {
-      color: #fff;
-    }
-
-    .hint-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      color: var(--subtext);
-    }
-
-    .db-status {
-      font-size: 11px;
-      color: var(--teal);
-    }
-
-    .classes-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      overflow-y: auto;
-      max-height: 175px;
-      padding-right: 2px;
-    }
-
+    .pred-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .pred-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .pred-thumb { width: 28px; height: 28px; border-radius: 8px; object-fit: cover; display: none; }
+    .pred-title { font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pred-conf { font-size: 15px; font-weight: 700; color: var(--green); }
+    .track { position: relative; width: 100%; height: 7px; background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden; }
+    .fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width 0.1s; }
+    .marker { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; left: 80%; }
+    .thresh-row { display: flex; align-items: center; gap: 10px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.07); font-size: 11px; color: var(--sub); }
+    .hint-row { display: flex; justify-content: space-between; font-size: 11px; color: var(--sub); }
+    .classes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; overflow-y: auto; max-height: 175px; }
     .class-btn {
-      position: relative;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid var(--glass-border);
-      border-radius: 16px;
-      padding: 8px 6px;
-      color: #fff;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      cursor: pointer;
-      transition: transform 0.1s, background 0.15s;
-      min-height: 82px;
-      overflow: hidden;
+      position: relative; background: rgba(255,255,255,0.08); border: 1px solid var(--border);
+      border-radius: 16px; padding: 8px 6px; color: #fff; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 3px; cursor: pointer; min-height: 82px;
     }
-
-    .class-btn:active {
-      transform: scale(0.95);
+    .class-btn.training { background: rgba(10,132,255,0.45); border-color: var(--accent); }
+    .class-btn.add-btn { border-style: dashed; color: var(--accent); background: rgba(255,255,255,0.03); }
+    .class-thumb { width: 32px; height: 32px; border-radius: 9px; object-fit: cover; margin-top: 6px; }
+    .class-ph { width: 32px; height: 32px; border-radius: 9px; background: rgba(255,255,255,0.07); display: flex; align-items: center; justify-content: center; font-size: 13px; margin-top: 6px; }
+    .del-class { position: absolute; top: 4px; right: 6px; font-size: 11px; color: rgba(255,255,255,0.5); padding: 2px 4px; }
+    .hit-badge { position: absolute; top: 4px; left: 6px; font-size: 10px; font-weight: 700; color: var(--green); background: rgba(48,209,88,0.18); padding: 1px 5px; border-radius: 8px; }
+    .class-name { font-size: 12px; font-weight: 600; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .class-count { font-size: 10px; color: var(--sub); }
+    .rename-link { font-size: 10px; color: var(--accent); text-decoration: underline; }
+    .footer { display: flex; gap: 8px; }
+    .sec-btn { flex: 1; padding: 10px 6px; border-radius: 14px; border: 1px solid var(--border); background: rgba(255,255,255,0.07); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .sec-btn.danger { color: var(--red); }
+    .overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.94); z-index: 100;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; text-align: center; gap: 16px;
     }
-
-    .class-btn.training {
-      background: rgba(10, 132, 255, 0.45);
-      border-color: var(--accent);
+    .start-btn {
+      background: var(--accent); color: #fff; border: none; padding: 15px 28px;
+      border-radius: 16px; font-size: 16px; font-weight: 700; cursor: pointer;
     }
-
-    .class-btn.add-btn {
-      border-style: dashed;
-      border-color: rgba(255, 255, 255, 0.3);
-      background: rgba(255, 255, 255, 0.03);
-      color: var(--accent);
-    }
-
-    .class-thumb {
-      width: 32px;
-      height: 32px;
-      border-radius: 9px;
-      object-fit: cover;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      margin-top: 6px;
-    }
-
-    .class-thumb-placeholder {
-      width: 32px;
-      height: 32px;
-      border-radius: 9px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px dashed rgba(255, 255, 255, 0.18);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 13px;
-      color: var(--subtext);
-      margin-top: 6px;
-    }
-
-    .del-class {
-      position: absolute;
-      top: 4px;
-      right: 6px;
-      font-size: 11px;
-      color: rgba(255, 255, 255, 0.5);
-      padding: 2px 4px;
-      z-index: 2;
-    }
-
-    .hit-badge {
-      position: absolute;
-      top: 4px;
-      left: 6px;
-      font-size: 10px;
-      font-weight: 700;
-      color: var(--green);
-      background: rgba(48, 209, 88, 0.18);
-      padding: 1px 5px;
-      border-radius: 8px;
-      font-variant-numeric: tabular-nums;
-      z-index: 2;
-    }
-
-    .class-name {
-      font-size: 12px;
-      font-weight: 600;
-      max-width: 92px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .class-count {
-      font-size: 10px;
-      color: var(--subtext);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .rename-link {
-      font-size: 10px;
-      color: var(--accent);
-      text-decoration: underline;
-    }
-
-    .footer-actions {
-      display: flex;
-      gap: 8px;
-    }
-
-    .secondary-btn {
-      flex: 1;
-      padding: 10px 6px;
-      border-radius: 14px;
-      border: 1px solid var(--glass-border);
-      background: rgba(255, 255, 255, 0.07);
-      color: #fff;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .secondary-btn.danger {
-      color: var(--red);
-    }
-
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.72);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      z-index: 80;
-      display: none;
-      align-items: flex-end;
-    }
-
-    .modal-overlay.open {
-      display: flex;
-    }
-
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 80; display: none; align-items: flex-end; }
+    .modal.open { display: flex; }
     .modal-sheet {
-      width: 100%;
-      max-height: 84dvh;
-      background: #1C1C1E;
-      border-top: 1px solid var(--glass-border);
-      border-radius: 26px 26px 0 0;
-      padding: 18px 16px calc(env(safe-area-inset-bottom, 16px) + 16px);
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+      width: 100%; max-height: 82dvh; background: #1C1C1E; border-radius: 26px 26px 0 0;
+      padding: 18px 16px calc(env(safe-area-inset-bottom, 16px) + 16px); display: flex; flex-direction: column; gap: 12px;
     }
-
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .modal-title {
-      font-size: 18px;
-      font-weight: 700;
-    }
-
-    .stats-strip {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 4px;
-    }
-
-    .stat-chip {
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid var(--glass-border);
-      border-radius: 12px;
-      padding: 8px 12px;
-      min-width: 98px;
-      flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
-    .stat-chip-head {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .stat-chip-thumb {
-      width: 18px;
-      height: 18px;
-      border-radius: 5px;
-      object-fit: cover;
-    }
-
-    .stat-chip-name {
-      font-size: 11px;
-      color: var(--subtext);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 95px;
-    }
-
-    .stat-chip-val {
-      font-size: 18px;
-      font-weight: 700;
-      color: var(--green);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .log-list {
-      flex: 1;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      min-height: 150px;
-    }
-
-    .log-item {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--glass-border);
-      border-radius: 14px;
-      padding: 10px 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .log-item-name {
-      font-size: 14px;
-      font-weight: 600;
-    }
-
-    .log-item-meta {
-      font-size: 12px;
-      color: var(--subtext);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .loader-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.94);
-      backdrop-filter: blur(16px);
-      z-index: 100;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      text-align: center;
-      gap: 14px;
-    }
-
-    .spinner {
-      width: 42px;
-      height: 42px;
-      border: 3.5px solid rgba(255, 255, 255, 0.15);
-      border-top-color: var(--accent);
-      border-radius: 50%;
-      animation: spin 0.9s linear infinite;
-    }
-
-    .retry-btn {
-      margin-top: 10px;
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      padding: 13px 24px;
-      border-radius: 14px;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
+    .stats-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+    .stat-chip { background: rgba(255,255,255,0.07); border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; min-width: 92px; flex-shrink: 0; }
+    .log-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; min-height: 140px; }
+    .log-item { background: rgba(255,255,255,0.06); border-radius: 14px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; }
   </style>
 </head>
 <body>
 
-  <div class="loader-overlay" id="loader">
-    <div class="spinner" id="loaderSpinner"></div>
-    <div style="font-size: 18px; font-weight: 700;" id="loaderTitle">VisionAI Ultra</div>
-    <div style="font-size: 13px; color: var(--subtext); max-width: 300px;" id="loaderSub">
-      Нажмите кнопку ниже, чтобы разрешить доступ к камере и запустить нейросеть.
+  <div class="overlay" id="startOverlay">
+    <div style="font-size: 42px;">🧠</div>
+    <div style="font-size: 21px; font-weight: 700;">VisionAI Local</div>
+    <div style="font-size: 13px; color: var(--sub); max-width: 290px;" id="overlayText">
+      100% автономный ИИ-распознаватель. Работает прямо на процессоре iPhone без интернета и серверов Google.
     </div>
-    <button class="retry-btn" id="startAppBtn">📷 Включить камеру и ИИ</button>
+    <button class="start-btn" id="startBtn">📷 Запустить камеру</button>
   </div>
 
   <div class="camera-wrap">
@@ -712,33 +162,30 @@
     <div class="top-bar">
       <div class="badge">
         <span class="dot" id="statusDot"></span>
-        <span id="statusText">Инициализация...</span>
+        <span id="statusText">Готов к запуску</span>
       </div>
       <div class="top-actions">
-        <button class="icon-btn" id="torchBtn" title="Фонарик">🔦</button>
-        <button class="icon-btn" id="beepBtn" title="Звуковой сигнал и вибро">🔔</button>
-        <button class="icon-btn" id="voiceBtn" title="Озвучка голосом">🔇</button>
-        <button class="icon-btn" id="logBtn" title="Счетчики и журнал">
-          📋
-          <span class="log-counter" id="logCounter">0</span>
-        </button>
-        <button class="icon-btn" id="flipCamBtn" title="Переключить камеру">🔄</button>
+        <button class="icon-btn" id="torchBtn">🔦</button>
+        <button class="icon-btn" id="beepBtn">🔔</button>
+        <button class="icon-btn" id="voiceBtn">🔇</button>
+        <button class="icon-btn" id="logBtn">📋<span class="log-counter" id="logCounter">0</span></button>
+        <button class="icon-btn" id="flipBtn">🔄</button>
       </div>
     </div>
 
-    <div class="cam-controls-bar">
+    <div class="cam-controls">
       <div class="zoom-pill">
         <span style="font-size:12px;">🔍</span>
         <input type="range" id="zoomSlider" min="1" max="4" step="0.1" value="1" />
-        <span class="zoom-label" id="zoomValue">1.0×</span>
+        <span class="zoom-label" id="zoomVal">1.0×</span>
       </div>
-      <button class="mode-pill" id="scanModeBtn" title="Режим работы сканера">⚡ Авто</button>
-      <button class="scan-trigger-btn" id="manualTriggerBtn">📸 Скан</button>
+      <button class="mode-pill" id="modeBtn">⚡ Авто</button>
+      <button class="scan-btn" id="triggerBtn">📸 Скан</button>
     </div>
   </div>
 
   <div class="bottom-sheet">
-    <div class="prediction-card">
+    <div class="pred-card">
       <div class="pred-header">
         <div class="pred-left">
           <img class="pred-thumb" id="predThumb" alt="" />
@@ -746,691 +193,270 @@
         </div>
         <div class="pred-conf" id="predConf">0%</div>
       </div>
-      <div class="progress-track">
-        <div class="progress-fill" id="predBar"></div>
-        <div class="threshold-marker" id="thresholdMarker"></div>
+      <div class="track">
+        <div class="fill" id="predBar"></div>
+        <div class="marker" id="threshMarker"></div>
       </div>
-      <div class="threshold-row">
-        <span class="threshold-text">Порог срабатывания: <strong id="thresholdVal">85%</strong></span>
-        <input type="range" id="thresholdSlider" min="60" max="98" step="1" value="85" />
+      <div class="thresh-row">
+        <span>Порог: <strong style="color:#fff" id="threshVal">80%</strong></span>
+        <input type="range" id="threshSlider" min="55" max="96" step="1" value="80" />
       </div>
     </div>
 
     <div class="hint-row">
-      <span>Удерживайте кнопку класса для обучения и фото-эталона</span>
-      <span class="db-status" id="dbStatus">IndexedDB: готов</span>
+      <span>Удерживайте кнопку класса для обучения</span>
+      <span style="color:var(--teal)" id="dbStatus">Локальный ML</span>
     </div>
 
     <div class="classes-grid" id="classesGrid"></div>
 
-    <div class="footer-actions">
-      <button class="secondary-btn" id="exportBtn">💾 Экспорт</button>
-      <button class="secondary-btn" id="importBtn">📂 Загрузить</button>
-      <button class="secondary-btn danger" id="resetBtn">🗑 Сброс</button>
+    <div class="footer">
+      <button class="sec-btn" id="exportBtn">💾 Экспорт</button>
+      <button class="sec-btn" id="importBtn">📂 Загрузить</button>
+      <button class="sec-btn danger" id="resetBtn">🗑 Сброс</button>
       <input type="file" id="fileInput" accept=".json" style="display:none" />
     </div>
   </div>
 
-  <div class="modal-overlay" id="logModal">
+  <div class="modal" id="logModal">
     <div class="modal-sheet">
-      <div class="modal-header">
-        <div class="modal-title">Счетчик и журнал</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-size:18px;font-weight:700;">Счетчик и журнал</div>
         <button class="icon-btn" id="closeLogBtn">✕</button>
       </div>
       <div class="stats-strip" id="statsStrip"></div>
-      <div class="log-list" id="logList">
-        <div style="text-align:center;color:var(--subtext);padding:32px 0;font-size:13px;">
-          Событий пока нет. Наведите камеру на обученный объект.
-        </div>
-      </div>
-      <div class="footer-actions">
-        <button class="secondary-btn" id="exportCsvBtn">📊 Скачать CSV</button>
-        <button class="secondary-btn danger" id="clearLogBtn">🧹 Сброс счетчика</button>
+      <div class="log-list" id="logList"></div>
+      <div class="footer">
+        <button class="sec-btn" id="csvBtn">📊 Скачать CSV</button>
+        <button class="sec-btn danger" id="clearLogBtn">🧹 Очистить</button>
       </div>
     </div>
   </div>
 
   <script>
+    // Принудительно удаляем старый Service Worker, чтобы Safari не держал зависший кэш
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(regs => {
+        regs.forEach(r => r.unregister());
+      }).catch(() => {});
+    }
+
     const video = document.getElementById('webcam');
-    const loader = document.getElementById('loader');
-    const loaderTitle = document.getElementById('loaderTitle');
-    const loaderSub = document.getElementById('loaderSub');
-    const loaderSpinner = document.getElementById('loaderSpinner');
-    const startAppBtn = document.getElementById('startAppBtn');
+    const startOverlay = document.getElementById('startOverlay');
+    const startBtn = document.getElementById('startBtn');
+    const overlayText = document.getElementById('overlayText');
     const statusDot = document.getElementById('statusDot');
     const statusText = document.getElementById('statusText');
+    const reticle = document.getElementById('reticle');
+
     const predLabel = document.getElementById('predLabel');
     const predThumb = document.getElementById('predThumb');
     const predConf = document.getElementById('predConf');
     const predBar = document.getElementById('predBar');
-    const thresholdMarker = document.getElementById('thresholdMarker');
-    const thresholdSlider = document.getElementById('thresholdSlider');
-    const thresholdVal = document.getElementById('thresholdVal');
-    const reticle = document.getElementById('reticle');
-    const voiceBtn = document.getElementById('voiceBtn');
-    const beepBtn = document.getElementById('beepBtn');
-    const flipCamBtn = document.getElementById('flipCamBtn');
-    const torchBtn = document.getElementById('torchBtn');
+    const threshSlider = document.getElementById('threshSlider');
+    const threshVal = document.getElementById('threshVal');
+    const threshMarker = document.getElementById('threshMarker');
+
     const zoomSlider = document.getElementById('zoomSlider');
-    const zoomValue = document.getElementById('zoomValue');
-    const scanModeBtn = document.getElementById('scanModeBtn');
-    const manualTriggerBtn = document.getElementById('manualTriggerBtn');
+    const zoomVal = document.getElementById('zoomVal');
+    const modeBtn = document.getElementById('modeBtn');
+    const triggerBtn = document.getElementById('triggerBtn');
     const classesGrid = document.getElementById('classesGrid');
     const dbStatus = document.getElementById('dbStatus');
 
+    const torchBtn = document.getElementById('torchBtn');
+    const beepBtn = document.getElementById('beepBtn');
+    const voiceBtn = document.getElementById('voiceBtn');
+    const flipBtn = document.getElementById('flipBtn');
     const logBtn = document.getElementById('logBtn');
+    const logCounter = document.getElementById('logCounter');
     const logModal = document.getElementById('logModal');
     const closeLogBtn = document.getElementById('closeLogBtn');
-    const logList = document.getElementById('logList');
-    const logCounter = document.getElementById('logCounter');
     const statsStrip = document.getElementById('statsStrip');
+    const logList = document.getElementById('logList');
 
-    const cropCanvas = document.createElement('canvas');
-    cropCanvas.width = 224;
-    cropCanvas.height = 224;
-    const cropCtx = cropCanvas.getContext('2d');
+    // Холст 16x16 для мгновенного извлечения пространственно-цветового вектора признаков (768 чисел)
+    const featCanvas = document.createElement('canvas');
+    featCanvas.width = 16;
+    featCanvas.height = 16;
+    const featCtx = featCanvas.getContext('2d', { willReadFrequently: true });
 
     const thumbCanvas = document.createElement('canvas');
-    thumbCanvas.width = 96;
-    thumbCanvas.height = 96;
+    thumbCanvas.width = 80;
+    thumbCanvas.height = 80;
     const thumbCtx = thumbCanvas.getContext('2d');
 
-    let net = null;
-    let classifier = null;
+    let stream = null;
+    let track = null;
     let facingMode = 'environment';
-    let currentStream = null;
-    let videoTrack = null;
-    let torchEnabled = false;
-    let hardwareZoomSupported = false;
-    let currentZoom = 1.0;
-    let confidenceThreshold = 85;
-
-    let scanMode = 'auto';
+    let zoom = 1.0;
+    let torchOn = false;
+    let threshold = 80;
+    let scanMode = 'auto'; // auto | single | manual
     let scanPaused = false;
-
-    let trainingClassId = null;
-    let trainInterval = null;
-    let voiceEnabled = false;
-    let beepEnabled = true;
+    let beepOn = true;
+    let voiceOn = false;
     let audioCtx = null;
 
-    let activeClassId = null;
-    let lastTriggerTime = 0;
+    let trainingId = null;
+    let trainTimer = null;
+    let activeId = null;
+    let lastHitTime = 0;
 
+    // Модель в памяти: samples = [{ classId, vec }]
     let classes = [
-      { id: 0, name: 'Фон / Пусто', count: 0, hits: 0, thumb: '', isBackground: true },
-      { id: 1, name: 'Объект 1', count: 0, hits: 0, thumb: '', isBackground: false },
-      { id: 2, name: 'Объект 2', count: 0, hits: 0, thumb: '', isBackground: false }
+      { id: 0, name: 'Фон / Пусто', count: 0, hits: 0, thumb: '', isBg: true },
+      { id: 1, name: 'Объект 1', count: 0, hits: 0, thumb: '', isBg: false },
+      { id: 2, name: 'Объект 2', count: 0, hits: 0, thumb: '', isBg: false }
     ];
-    let nextClassId = 3;
-    let detectionLogs = [];
+    let samples = [];
+    let nextId = 3;
+    let logs = [];
 
-    loaderSpinner.style.display = 'none';
+    // --- Автономный экстрактор признаков из центральной зоны прицела (RGB + локальные контрасты) ---
+    function extractFeatures() {
+      const vw = video.videoWidth || 640;
+      const vh = video.videoHeight || 480;
+      const side = (Math.min(vw, vh) * 0.55) / zoom;
+      const sx = (vw - side) / 2;
+      const sy = (vh - side) / 2;
 
-    function withTimeout(promise, ms, errMessage) {
-      return Promise.race([
-        promise,
-        new Promise((_, reject) => setTimeout(() => reject(new Error(errMessage)), ms))
-      ]);
+      featCtx.drawImage(video, sx, sy, side, side, 0, 0, 16, 16);
+      const data = featCtx.getImageData(0, 0, 16, 16).data;
+
+      // Нормализованный вектор: 16x16x3 (цвет с подавлением яркости) + 16x16 градиенты формы
+      const vec = new Float32Array(16 * 16 * 4);
+      let norm = 0;
+
+      for (let i = 0; i < 256; i++) {
+        const r = data[i * 4] / 255;
+        const g = data[i * 4 + 1] / 255;
+        const b = data[i * 4 + 2] / 255;
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+        // Хроматические компоненты (устойчивы к перепадам освещения)
+        const c1 = r - lum;
+        const c2 = g - lum;
+        const c3 = b - lum;
+
+        // Локальный градиент (контур объекта)
+        const nextIdx = (i + 1 < 256) ? (i + 1) * 4 : i * 4;
+        const nextLum = (0.299 * data[nextIdx] + 0.587 * data[nextIdx + 1] + 0.114 * data[nextIdx + 2]) / 255;
+        const grad = (lum - nextLum) * 1.5;
+
+        const base = i * 4;
+        vec[base] = c1;
+        vec[base + 1] = c2;
+        vec[base + 2] = c3;
+        vec[base + 3] = grad;
+        norm += c1 * c1 + c2 * c2 + c3 * c3 + grad * grad;
+      }
+
+      norm = Math.sqrt(norm) || 1;
+      for (let j = 0; j < vec.length; j++) vec[j] /= norm;
+      return vec;
     }
 
-    function showLoaderError(title, details) {
-      loaderSpinner.style.display = 'none';
-      loaderTitle.style.color = '#FF453A';
-      loaderTitle.textContent = title;
-      loaderSub.innerHTML = details;
-      startAppBtn.style.display = 'inline-block';
-      startAppBtn.textContent = '🔄 Повторить запуск';
+    // KNN-классификатор по косинусному сходству
+    function classify(vec) {
+      if (samples.length === 0) return null;
+      const scored = samples.map(s => {
+        let dot = 0;
+        const sv = s.vec;
+        for (let i = 0; i < vec.length; i++) dot += vec[i] * sv[i];
+        return { classId: s.classId, sim: dot };
+      });
+
+      scored.sort((a, b) => b.sim - a.sim);
+      const topK = scored.slice(0, Math.min(7, scored.length));
+
+      const weights = {};
+      let totalW = 0;
+      topK.forEach(item => {
+        const w = Math.max(0, item.sim) ** 4;
+        weights[item.classId] = (weights[item.classId] || 0) + w;
+        totalW += w;
+      });
+
+      let bestId = topK[0].classId;
+      let bestScore = 0;
+      Object.keys(weights).forEach(id => {
+        if (weights[id] > bestScore) {
+          bestScore = weights[id];
+          bestId = Number(id);
+        }
+      });
+
+      const rawSim = Math.max(0, topK[0].sim);
+      const ratio = totalW > 0 ? bestScore / totalW : 0;
+      const conf = Math.round(Math.min(99, rawSim * ratio * 105));
+      return { classId: bestId, confidence: conf };
     }
 
-    function captureThumbnailDataURL() {
+    function captureThumb() {
       try {
         const vw = video.videoWidth || 640;
         const vh = video.videoHeight || 480;
-        const zoom = hardwareZoomSupported ? 1 : currentZoom;
-        const sw = Math.min(vw, vh) / zoom;
-        const sh = sw;
-        const sx = (vw - sw) / 2;
-        const sy = (vh - sh) / 2;
-
-        thumbCtx.save();
-        if (facingMode === 'user') {
-          thumbCtx.translate(96, 0);
-          thumbCtx.scale(-1, 1);
-        }
-        thumbCtx.drawImage(video, sx, sy, sw, sh, 0, 0, 96, 96);
-        thumbCtx.restore();
-        return thumbCanvas.toDataURL('image/jpeg', 0.72);
-      } catch (_) {
-        return '';
-      }
+        const side = (Math.min(vw, vh) * 0.6) / zoom;
+        thumbCtx.drawImage(video, (vw - side) / 2, (vh - side) / 2, side, side, 0, 0, 80, 80);
+        return thumbCanvas.toDataURL('image/jpeg', 0.7);
+      } catch (_) { return ''; }
     }
 
-    function updateScanModeUI() {
-      scanPaused = false;
-      statusDot.className = 'dot ready';
-
-      if (scanMode === 'auto') {
-        scanModeBtn.textContent = '⚡ Авто';
-        scanModeBtn.classList.remove('manual');
-        manualTriggerBtn.style.display = 'none';
-        statusText.textContent = 'MobileNet готов';
-      } else if (scanMode === 'single') {
-        scanModeBtn.textContent = '⏸ Автопауза';
-        scanModeBtn.classList.add('manual');
-        manualTriggerBtn.style.display = 'none';
-        statusText.textContent = 'Жду объект…';
-      } else {
-        scanModeBtn.textContent = '🎯 Ручной';
-        scanModeBtn.classList.add('manual');
-        manualTriggerBtn.style.display = 'inline-block';
-        manualTriggerBtn.textContent = '📸 Скан';
-        statusText.textContent = 'Ручной режим';
-      }
-    }
-
-    scanModeBtn.addEventListener('click', () => {
-      if (scanMode === 'auto') scanMode = 'single';
-      else if (scanMode === 'single') scanMode = 'manual';
-      else scanMode = 'auto';
-      activeClassId = null;
-      updateScanModeUI();
-    });
-
-    manualTriggerBtn.addEventListener('click', async () => {
-      if (scanMode === 'single' && scanPaused) {
-        scanPaused = false;
-        activeClassId = null;
-        reticle.classList.remove('detected');
-        manualTriggerBtn.style.display = 'none';
-        statusDot.className = 'dot ready';
-        statusText.textContent = 'Жду объект…';
-        return;
-      }
-
-      if (scanMode === 'manual') {
-        await runSingleInference(true);
-      }
-    });
-
-    function playBeepFeedback() {
-      if (!beepEnabled) return;
+    // --- Запуск камеры по нажатию ---
+    async function startCamera() {
+      startBtn.disabled = true;
+      startBtn.textContent = 'Подключение…';
       try {
-        if (!audioCtx) {
-          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        }
-        if (audioCtx.state === 'suspended') {
-          audioCtx.resume();
-        }
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(1320, audioCtx.currentTime + 0.09);
-
-        gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
-
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.12);
-      } catch (_) {}
-
-      if (navigator.vibrate) {
-        navigator.vibrate(45);
-      }
-    }
-
-    function updateBeepBtnUI() {
-      beepBtn.textContent = beepEnabled ? '🔔' : '🔕';
-      beepBtn.classList.toggle('active', beepEnabled);
-    }
-
-    beepBtn.addEventListener('click', () => {
-      beepEnabled = !beepEnabled;
-      updateBeepBtnUI();
-      if (beepEnabled) playBeepFeedback();
-      saveToIndexedDB();
-    });
-
-    const DB_NAME = 'VisionAIProDB';
-    const DB_VERSION = 1;
-
-    function openDB() {
-      return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, DB_VERSION);
-        req.onupgradeneeded = (e) => {
-          const db = e.target.result;
-          if (!db.objectStoreNames.contains('state')) {
-            db.createObjectStore('state');
-          }
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    async function saveToIndexedDB() {
-      try {
-        dbStatus.textContent = 'Сохранение…';
-        const datasetObj = serializeDataset();
-        const db = await openDB();
-        const tx = db.transaction('state', 'readwrite');
-        const store = tx.objectStore('state');
-        store.put({
-          classes,
-          nextClassId,
-          dataset: datasetObj,
-          logs: detectionLogs,
-          threshold: confidenceThreshold,
-          beepEnabled
-        }, 'currentModel');
-        tx.oncomplete = () => {
-          dbStatus.textContent = 'Автосохранено ✓';
-        };
-      } catch (e) {
-        dbStatus.textContent = 'Ошибка БД';
-      }
-    }
-
-    async function loadFromIndexedDB() {
-      try {
-        const db = await openDB();
-        return new Promise((resolve) => {
-          const tx = db.transaction('state', 'readonly');
-          const store = tx.objectStore('state');
-          const req = store.get('currentModel');
-          req.onsuccess = () => resolve(req.result || null);
-          req.onerror = () => resolve(null);
-        });
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function serializeDataset() {
-      if (!classifier || classifier.getNumClasses() === 0) return {};
-      const dataset = classifier.getClassifierDataset();
-      const datasetObj = {};
-      Object.keys(dataset).forEach(key => {
-        datasetObj[key] = {
-          data: Array.from(dataset[key].dataSync()),
-          shape: dataset[key].shape
-        };
-      });
-      return datasetObj;
-    }
-
-    function applySerializedDataset(datasetObj) {
-      classifier.clearAllClasses();
-      const tensorObj = {};
-      Object.keys(datasetObj).forEach(key => {
-        const item = datasetObj[key];
-        if (item && item.data && item.data.length > 0) {
-          tensorObj[key] = tf.tensor(item.data, item.shape);
-        }
-      });
-      if (Object.keys(tensorObj).length > 0) {
-        classifier.setClassifierDataset(tensorObj);
-      }
-    }
-
-    function updateThresholdUI(val) {
-      confidenceThreshold = Number(val);
-      thresholdSlider.value = confidenceThreshold;
-      thresholdVal.textContent = `${confidenceThreshold}%`;
-      thresholdMarker.style.left = `${confidenceThreshold}%`;
-    }
-
-    thresholdSlider.addEventListener('input', (e) => {
-      updateThresholdUI(e.target.value);
-    });
-
-    thresholdSlider.addEventListener('change', () => {
-      saveToIndexedDB();
-    });
-
-    function renderClasses() {
-      classesGrid.innerHTML = '';
-
-      classes.forEach(cls => {
-        const hits = cls.hits || 0;
-        const btn = document.createElement('div');
-        btn.className = 'class-btn';
-        btn.dataset.id = cls.id;
-
-        const thumbHtml = cls.thumb
-          ? `<img class="class-thumb" src="${cls.thumb}" alt="" />`
-          : `<div class="class-thumb-placeholder">${cls.isBackground ? '🖼' : '📷'}</div>`;
-
-        btn.innerHTML = `
-          ${!cls.isBackground ? `<span class="hit-badge" id="hits-${cls.id}">×${hits}</span>` : ''}
-          ${!cls.isBackground ? `<span class="del-class" data-del="${cls.id}">✕</span>` : ''}
-          ${thumbHtml}
-          <span class="class-name">${escapeHtml(cls.name)}</span>
-          <span class="class-count" id="count-${cls.id}">${cls.count} кадров</span>
-          <span class="rename-link" data-rename="${cls.id}">переименовать</span>
-        `;
-
-        const startTrain = (e) => {
-          if (e.target.dataset.rename !== undefined || e.target.dataset.del !== undefined) return;
-          e.preventDefault();
-          trainingClassId = cls.id;
-          btn.classList.add('training');
-
-          const shot = captureThumbnailDataURL();
-          if (shot) {
-            cls.thumb = shot;
-            const imgEl = btn.querySelector('.class-thumb');
-            const phEl = btn.querySelector('.class-thumb-placeholder');
-            if (imgEl) {
-              imgEl.src = shot;
-            } else if (phEl) {
-              const newImg = document.createElement('img');
-              newImg.className = 'class-thumb';
-              newImg.src = shot;
-              phEl.replaceWith(newImg);
-            }
-          }
-
-          addExample(cls.id);
-          trainInterval = setInterval(() => addExample(cls.id), 110);
-        };
-
-        const stopTrain = () => {
-          if (trainingClassId === null) return;
-          clearInterval(trainInterval);
-          btn.classList.remove('training');
-          trainingClassId = null;
-          renderStatsStrip();
-          saveToIndexedDB();
-        };
-
-        btn.addEventListener('touchstart', startTrain, { passive: false });
-        btn.addEventListener('touchend', stopTrain);
-        btn.addEventListener('touchcancel', stopTrain);
-        btn.addEventListener('mousedown', startTrain);
-        btn.addEventListener('mouseup', stopTrain);
-        btn.addEventListener('mouseleave', stopTrain);
-
-        classesGrid.appendChild(btn);
-      });
-
-      const addBtn = document.createElement('div');
-      addBtn.className = 'class-btn add-btn';
-      addBtn.innerHTML = `
-        <span style="font-size:24px;line-height:1;">＋</span>
-        <span style="font-size:12px;font-weight:600;">Добавить класс</span>
-      `;
-      addBtn.addEventListener('click', () => {
-        const name = prompt('Название нового класса:', `Объект ${classes.length}`);
-        if (name && name.trim()) {
-          classes.push({
-            id: nextClassId++,
-            name: name.trim(),
-            count: 0,
-            hits: 0,
-            thumb: '',
-            isBackground: false
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: false, video: { facingMode: { ideal: facingMode } }
           });
-          renderClasses();
-          renderStatsStrip();
-          saveToIndexedDB();
-        }
-      });
-      classesGrid.appendChild(addBtn);
-    }
-
-    classesGrid.addEventListener('click', (e) => {
-      if (e.target.dataset.rename !== undefined) {
-        e.stopPropagation();
-        const id = Number(e.target.dataset.rename);
-        const cls = classes.find(c => c.id === id);
-        if (!cls) return;
-        const nextName = prompt('Введите название объекта:', cls.name);
-        if (nextName && nextName.trim()) {
-          cls.name = nextName.trim();
-          renderClasses();
-          renderStatsStrip();
-          saveToIndexedDB();
-        }
-      } else if (e.target.dataset.del !== undefined) {
-        e.stopPropagation();
-        const id = Number(e.target.dataset.del);
-        if (classes.length <= 2) {
-          alert('Должно остаться минимум 2 класса.');
-          return;
-        }
-        classes = classes.filter(c => c.id !== id);
-        try {
-          classifier.clearClass(id);
-        } catch (_) {}
-        renderClasses();
-        renderStatsStrip();
-        saveToIndexedDB();
-      }
-    });
-
-    function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
-    }
-
-    function updateVideoTransform() {
-      const mirror = facingMode === 'user' ? -1 : 1;
-      const visualScale = hardwareZoomSupported ? 1 : currentZoom;
-      video.style.transform = `scaleX(${mirror * visualScale}) scaleY(${visualScale})`;
-    }
-
-    async function applyZoom(zoomVal) {
-      currentZoom = Number(zoomVal);
-      zoomValue.textContent = `${currentZoom.toFixed(1)}×`;
-
-      if (hardwareZoomSupported && videoTrack) {
-        try {
-          await videoTrack.applyConstraints({ advanced: [{ zoom: currentZoom }] });
-        } catch (err) {
-          hardwareZoomSupported = false;
-        }
-      }
-      updateVideoTransform();
-    }
-
-    zoomSlider.addEventListener('input', (e) => {
-      applyZoom(e.target.value);
-    });
-
-    torchBtn.addEventListener('click', async () => {
-      if (!videoTrack) return;
-      const caps = videoTrack.getCapabilities ? videoTrack.getCapabilities() : {};
-      if (!caps.torch) {
-        alert('Фонарик не поддерживается для текущей камеры или браузера.');
-        return;
-      }
-      torchEnabled = !torchEnabled;
-      try {
-        await videoTrack.applyConstraints({ advanced: [{ torch: torchEnabled }] });
-        torchBtn.classList.toggle('torch-on', torchEnabled);
-      } catch (err) {
-        torchEnabled = false;
-        torchBtn.classList.remove('torch-on');
-      }
-    });
-
-    async function setupCamera() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('Браузер заблокировал доступ к камере (требуется HTTPS).');
-      }
-
-      if (currentStream) {
-        currentStream.getTracks().forEach(track => track.stop());
-      }
-      torchEnabled = false;
-      torchBtn.classList.remove('torch-on');
-
-      // Мягкие ограничения + резервный запуск без facingMode для iOS Safari
-      try {
-        currentStream = await withTimeout(
-          navigator.mediaDevices.getUserMedia({
-            audio: false,
-            video: { facingMode: { ideal: facingMode } }
-          }),
-          8000,
-          'Таймаут камеры (ideal)'
-        );
-      } catch (_) {
-        currentStream = await withTimeout(
-          navigator.mediaDevices.getUserMedia({ audio: false, video: true }),
-          10000,
-          'Safari не выдал доступ к камере. Проверьте Настройки → Safari → Камера → Разрешить.'
-        );
-      }
-
-      video.srcObject = currentStream;
-      videoTrack = currentStream.getVideoTracks()[0];
-
-      hardwareZoomSupported = false;
-      if (videoTrack && videoTrack.getCapabilities) {
-        const caps = videoTrack.getCapabilities();
-        if (caps.zoom) {
-          hardwareZoomSupported = true;
-          zoomSlider.min = caps.zoom.min || 1;
-          zoomSlider.max = Math.min(caps.zoom.max || 4, 5);
-          zoomSlider.step = caps.zoom.step || 0.1;
-        } else {
-          zoomSlider.min = 1;
-          zoomSlider.max = 4;
-          zoomSlider.step = 0.1;
-        }
-        torchBtn.style.opacity = caps.torch ? '1' : '0.45';
-      }
-
-      currentZoom = 1.0;
-      zoomSlider.value = 1;
-      zoomValue.textContent = '1.0×';
-      updateVideoTransform();
-
-      await video.play().catch(() => {});
-    }
-
-    function getProcessedInput() {
-      if (hardwareZoomSupported || currentZoom <= 1.01) {
-        return video;
-      }
-      const vw = video.videoWidth || 640;
-      const vh = video.videoHeight || 480;
-      const sw = vw / currentZoom;
-      const sh = vh / currentZoom;
-      const sx = (vw - sw) / 2;
-      const sy = (vh - sh) / 2;
-
-      cropCtx.drawImage(video, sx, sy, sw, sh, 0, 0, 224, 224);
-      return cropCanvas;
-    }
-
-    async function initAI() {
-      startAppBtn.style.display = 'none';
-      loaderSpinner.style.display = 'block';
-      loaderTitle.style.color = '#FFFFFF';
-      loaderTitle.textContent = 'Запуск камеры и нейросети…';
-
-      try {
-        if (typeof tf === 'undefined' || typeof mobilenet === 'undefined' || typeof knnClassifier === 'undefined') {
-          showLoaderError(
-            'Не загрузились библиотеки ИИ',
-            'Не удалось скачать скрипты TensorFlow.js с CDN. Проверьте интернет или отключите VPN / блокировщик контента в Safari.'
-          );
-          return;
-        }
-
-        loaderSub.textContent = 'Шаг 1/3: Запрос доступа к камере iPhone…';
-        await setupCamera();
-
-        loaderSub.textContent = 'Шаг 2/3: Настройка движка WebGL / CPU…';
-        try {
-          await tf.setBackend('webgl');
-          await tf.ready();
         } catch (_) {
-          await tf.setBackend('cpu');
-          await tf.ready();
+          stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
         }
+        video.srcObject = stream;
+        track = stream.getVideoTracks()[0];
+        await video.play().catch(() => {});
 
-        loaderSub.textContent = 'Шаг 3/3: Загрузка весов MobileNet (около 5 МБ)…';
-        classifier = knnClassifier.create();
-        net = await withTimeout(
-          mobilenet.load({ version: 2, alpha: 0.5 }),
-          25000,
-          'Таймаут загрузки весов модели. Возможна блокировка storage.googleapis.com.'
-        );
-
-        const saved = await loadFromIndexedDB();
-        if (saved && saved.classes) {
-          classes = saved.classes.map(c => ({ hits: 0, thumb: '', ...c }));
-          nextClassId = saved.nextClassId || classes.length;
-          detectionLogs = saved.logs || [];
-          if (saved.threshold) updateThresholdUI(saved.threshold);
-          if (typeof saved.beepEnabled === 'boolean') beepEnabled = saved.beepEnabled;
-          if (saved.dataset) applySerializedDataset(saved.dataset);
-          dbStatus.textContent = 'Восстановлено ✓';
-        }
-
-        updateBeepBtnUI();
-        updateScanModeUI();
+        startOverlay.style.display = 'none';
+        statusDot.classList.add('ready');
+        statusText.textContent = 'ИИ активен';
+        loadState();
         renderClasses();
         renderLogs();
-
-        loader.style.display = 'none';
-        statusDot.classList.add('ready');
-        statusText.textContent = 'MobileNet готов';
-
-        requestAnimationFrame(predictLoop);
+        requestAnimationFrame(loop);
       } catch (err) {
-        console.error(err);
-        showLoaderError(
-          'Ошибка запуска ИИ',
-          `${err.message || err}<br><span style="font-size:11px;opacity:0.8;">Убедитесь, что в Настройках iPhone → Safari → Камера выбрано «Спрашивать» или «Разрешить».</span>`
-        );
+        startBtn.disabled = false;
+        startBtn.textContent = '🔄 Повторить';
+        overlayText.innerHTML = `<span style="color:#FF453A">Нет доступа к камере.</span><br>Откройте Настройки iPhone → Safari → Камера и выберите «Разрешить».`;
       }
     }
 
-    startAppBtn.addEventListener('click', initAI);
+    startBtn.addEventListener('click', startCamera);
 
-    function addExample(classId) {
-      if (!net || !classifier) return;
-      tf.tidy(() => {
-        const input = getProcessedInput();
-        const activation = net.infer(input, true);
-        classifier.addExample(activation, classId);
-      });
-      const cls = classes.find(c => c.id === classId);
-      if (cls) {
-        cls.count++;
-        const countEl = document.getElementById(`count-${classId}`);
-        if (countEl) countEl.textContent = `${cls.count} кадров`;
+    // --- Основной цикл распознавания ---
+    function loop() {
+      if (scanMode !== 'manual' && !scanPaused && samples.length > 0 && video.readyState >= 2) {
+        runStep(false);
       }
+      requestAnimationFrame(loop);
     }
 
-    async function runSingleInference(isManualClick = false) {
-      if (!classifier || classifier.getNumClasses() === 0 || video.readyState < 2) {
-        if (isManualClick) alert('Сначала обучите хотя бы один класс.');
+    function runStep(manual) {
+      if (samples.length === 0) {
+        if (manual) alert('Сначала обучите хотя бы один класс.');
         return;
       }
+      const vec = extractFeatures();
+      const res = classify(vec);
+      if (!res) return;
 
-      const input = getProcessedInput();
-      const activation = net.infer(input, true);
-      const result = await classifier.predictClass(activation, 10);
-      activation.dispose();
-
-      const classId = Number(result.label);
-      const confidence = Math.round((result.confidences[classId] || 0) * 100);
-      const cls = classes.find(c => c.id === classId);
-      const label = cls ? cls.name : 'Неизвестно';
-
-      predLabel.textContent = label;
-      predConf.textContent = `${confidence}%`;
-      predBar.style.width = `${confidence}%`;
+      const cls = classes.find(c => c.id === res.classId);
+      predLabel.textContent = cls ? cls.name : 'Неизвестно';
+      predConf.textContent = `${res.confidence}%`;
+      predBar.style.width = `${res.confidence}%`;
 
       if (cls && cls.thumb) {
         predThumb.src = cls.thumb;
@@ -1439,247 +465,306 @@
         predThumb.style.display = 'none';
       }
 
-      if (confidence >= confidenceThreshold && cls && !cls.isBackground) {
+      if (res.confidence >= threshold && cls && !cls.isBg) {
         reticle.classList.add('detected');
-        onObjectDetected(cls, confidence, isManualClick);
+        triggerHit(cls, res.confidence, manual);
       } else {
         reticle.classList.remove('detected');
-        if (isManualClick) {
-          playBeepFeedback();
-        }
-        if (confidence < confidenceThreshold - 10 || (cls && cls.isBackground)) {
-          activeClassId = null;
-        }
+        if (manual) beep();
+        if (res.confidence < threshold - 10 || (cls && cls.isBg)) activeId = null;
       }
     }
 
-    async function predictLoop() {
-      if (scanMode !== 'manual' && !scanPaused) {
-        await runSingleInference(false);
-      }
-      requestAnimationFrame(predictLoop);
-    }
-
-    function onObjectDetected(cls, confidence, forceTrigger = false) {
+    function triggerHit(cls, conf, force) {
       const now = Date.now();
-      if (!forceTrigger) {
-        if (activeClassId === cls.id || now - lastTriggerTime < 1200) return;
-      }
-
-      activeClassId = cls.id;
-      lastTriggerTime = now;
+      if (!force && (activeId === cls.id || now - lastHitTime < 1200)) return;
+      activeId = cls.id;
+      lastHitTime = now;
 
       cls.hits = (cls.hits || 0) + 1;
-      const hitEl = document.getElementById(`hits-${cls.id}`);
-      if (hitEl) hitEl.textContent = `×${cls.hits}`;
+      const badge = document.getElementById(`hits-${cls.id}`);
+      if (badge) badge.textContent = `×${cls.hits}`;
 
-      const timeStr = new Date().toLocaleTimeString('ru-RU', {
-        hour: '2-digit', minute: '2-digit', second: '2-digit'
-      });
-      const dateStr = new Date().toLocaleDateString('ru-RU');
-      detectionLogs.unshift({
-        date: dateStr,
-        time: timeStr,
+      logs.unshift({
+        date: new Date().toLocaleDateString('ru-RU'),
+        time: new Date().toLocaleTimeString('ru-RU'),
         label: cls.name,
-        confidence,
-        countIndex: cls.hits
+        conf,
+        num: cls.hits
       });
-      if (detectionLogs.length > 300) detectionLogs.pop();
+      if (logs.length > 300) logs.pop();
 
       renderLogs();
-      saveToIndexedDB();
-      playBeepFeedback();
+      saveState();
+      beep();
 
-      if (voiceEnabled) {
+      if (voiceOn && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(cls.name);
-        utterance.lang = 'ru-RU';
-        utterance.rate = 1.1;
-        window.speechSynthesis.speak(utterance);
+        const u = new SpeechSynthesisUtterance(cls.name);
+        u.lang = 'ru-RU';
+        window.speechSynthesis.speak(u);
       }
 
       if (scanMode === 'single') {
         scanPaused = true;
-        statusDot.className = 'dot paused';
-        statusText.textContent = 'Пауза (зафиксировано)';
-        manualTriggerBtn.textContent = '▶ Дальше';
-        manualTriggerBtn.style.display = 'inline-block';
+        statusDot.className = 'dot';
+        statusText.textContent = 'Пауза';
+        triggerBtn.textContent = '▶ Дальше';
+        triggerBtn.style.display = 'inline-block';
       }
     }
 
-    function renderStatsStrip() {
-      const targetClasses = classes.filter(c => !c.isBackground);
-      const totalHits = targetClasses.reduce((sum, c) => sum + (c.hits || 0), 0);
-
-      statsStrip.innerHTML = `
-        <div class="stat-chip">
-          <div class="stat-chip-name">Всего найдено</div>
-          <div class="stat-chip-val" style="color:var(--accent);">${totalHits}</div>
-        </div>
-        ${targetClasses.map(c => `
-          <div class="stat-chip">
-            <div class="stat-chip-head">
-              ${c.thumb ? `<img class="stat-chip-thumb" src="${c.thumb}" alt="" />` : ''}
-              <div class="stat-chip-name">${escapeHtml(c.name)}</div>
-            </div>
-            <div class="stat-chip-val">${c.hits || 0}</div>
-          </div>
-        `).join('')}
-      `;
+    function beep() {
+      if (!beepOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.frequency.value = 920;
+        g.gain.setValueAtTime(0.16, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + 0.1);
+      } catch (_) {}
+      if (navigator.vibrate) navigator.vibrate(40);
     }
 
-    function renderLogs() {
-      renderStatsStrip();
-
-      const totalHits = classes.filter(c => !c.isBackground).reduce((sum, c) => sum + (c.hits || 0), 0);
-      if (totalHits > 0) {
-        logCounter.style.display = 'flex';
-        logCounter.textContent = totalHits > 99 ? '99+' : totalHits;
-      } else {
-        logCounter.style.display = 'none';
+    // --- Обучение классов ---
+    function addSample(id) {
+      if (video.readyState < 2) return;
+      const vec = extractFeatures();
+      samples.push({ classId: id, vec: Array.from(vec) });
+      const cls = classes.find(c => c.id === id);
+      if (cls) {
+        cls.count++;
+        const el = document.getElementById(`cnt-${id}`);
+        if (el) el.textContent = `${cls.count} кадров`;
       }
-
-      if (detectionLogs.length === 0) {
-        logList.innerHTML = `<div style="text-align:center;color:var(--subtext);padding:32px 0;font-size:13px;">Событий пока нет. Наведите камеру на обученный объект.</div>`;
-        return;
-      }
-
-      logList.innerHTML = detectionLogs.map(item => `
-        <div class="log-item">
-          <div>
-            <div class="log-item-name">${escapeHtml(item.label)} ${item.countIndex ? `<span style="color:var(--teal);font-size:12px;">#${item.countIndex}</span>` : ''}</div>
-            <div class="log-item-meta">${item.date} в ${item.time}</div>
-          </div>
-          <div style="font-weight:700;color:var(--green);font-size:14px;">${item.confidence}%</div>
-        </div>
-      `).join('');
     }
 
-    logBtn.addEventListener('click', () => {
-      renderLogs();
-      logModal.classList.add('open');
-    });
-    closeLogBtn.addEventListener('click', () => logModal.classList.remove('open'));
-    logModal.addEventListener('click', (e) => {
-      if (e.target === logModal) logModal.classList.remove('open');
-    });
+    function renderClasses() {
+      classesGrid.innerHTML = '';
+      classes.forEach(cls => {
+        const btn = document.createElement('div');
+        btn.className = 'class-btn';
+        btn.innerHTML = `
+          ${!cls.isBg ? `<span class="hit-badge" id="hits-${cls.id}">×${cls.hits || 0}</span>` : ''}
+          ${!cls.isBg ? `<span class="del-class" data-del="${cls.id}">✕</span>` : ''}
+          ${cls.thumb ? `<img class="class-thumb" src="${cls.thumb}" />` : `<div class="class-ph">${cls.isBg ? '🖼' : '📷'}</div>`}
+          <span class="class-name">${cls.name}</span>
+          <span class="class-count" id="cnt-${cls.id}">${cls.count} кадров</span>
+          <span class="rename-link" data-ren="${cls.id}">изменить</span>
+        `;
 
-    document.getElementById('clearLogBtn').addEventListener('click', () => {
-      if (!confirm('Обнулить счетчики обнаружений и очистить журнал?')) return;
-      detectionLogs = [];
-      classes.forEach(c => c.hits = 0);
-      activeClassId = null;
-      renderClasses();
-      renderLogs();
-      saveToIndexedDB();
-    });
+        const start = (e) => {
+          if (e.target.dataset.ren !== undefined || e.target.dataset.del !== undefined) return;
+          e.preventDefault();
+          trainingId = cls.id;
+          btn.classList.add('training');
+          const shot = captureThumb();
+          if (shot) cls.thumb = shot;
+          addSample(cls.id);
+          trainTimer = setInterval(() => addSample(cls.id), 90);
+        };
+        const stop = () => {
+          if (trainingId === null) return;
+          clearInterval(trainTimer);
+          btn.classList.remove('training');
+          trainingId = null;
+          renderClasses();
+          renderStats();
+          saveState();
+        };
 
-    document.getElementById('exportCsvBtn').addEventListener('click', () => {
-      if (detectionLogs.length === 0) {
-        alert('Журнал пуст.');
-        return;
+        btn.addEventListener('touchstart', start, { passive: false });
+        btn.addEventListener('touchend', stop);
+        btn.addEventListener('touchcancel', stop);
+        btn.addEventListener('mousedown', start);
+        btn.addEventListener('mouseup', stop);
+        btn.addEventListener('mouseleave', stop);
+        classesGrid.appendChild(btn);
+      });
+
+      const add = document.createElement('div');
+      add.className = 'class-btn add-btn';
+      add.innerHTML = `<span style="font-size:22px;">＋</span><span style="font-size:12px;font-weight:600;">Добавить</span>`;
+      add.addEventListener('click', () => {
+        const name = prompt('Название объекта:', `Объект ${classes.length}`);
+        if (name && name.trim()) {
+          classes.push({ id: nextId++, name: name.trim(), count: 0, hits: 0, thumb: '', isBg: false });
+          renderClasses(); renderStats(); saveState();
+        }
+      });
+      classesGrid.appendChild(add);
+    }
+
+    classesGrid.addEventListener('click', (e) => {
+      if (e.target.dataset.ren !== undefined) {
+        const id = Number(e.target.dataset.ren);
+        const cls = classes.find(c => c.id === id);
+        const n = cls && prompt('Новое название:', cls.name);
+        if (n && n.trim()) { cls.name = n.trim(); renderClasses(); renderStats(); saveState(); }
+      } else if (e.target.dataset.del !== undefined) {
+        const id = Number(e.target.dataset.del);
+        if (classes.length <= 2) return alert('Нужно минимум 2 класса.');
+        classes = classes.filter(c => c.id !== id);
+        samples = samples.filter(s => s.classId !== id);
+        renderClasses(); renderStats(); saveState();
       }
-      const header = 'Дата;Время;Объект;Порядковый номер;Уверенность (%)
-';
-      const rows = detectionLogs.map(r => `${r.date};${r.time};"${r.label.replace(/"/g, '""')}";${r.countIndex || ''};${r.confidence}`).join('
-');
-      const bom = '﻿';
-      const blob = new Blob([bom + header + rows], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `vision-ai-log-${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+    });
+
+    // --- Управление UI ---
+    zoomSlider.addEventListener('input', (e) => {
+      zoom = Number(e.target.value);
+      zoomVal.textContent = `${zoom.toFixed(1)}×`;
+      const m = facingMode === 'user' ? -1 : 1;
+      video.style.transform = `scaleX(${m * zoom}) scaleY(${zoom})`;
+    });
+
+    threshSlider.addEventListener('input', (e) => {
+      threshold = Number(e.target.value);
+      threshVal.textContent = `${threshold}%`;
+      threshMarker.style.left = `${threshold}%`;
+    });
+    threshSlider.addEventListener('change', saveState);
+
+    modeBtn.addEventListener('click', () => {
+      scanMode = scanMode === 'auto' ? 'single' : scanMode === 'single' ? 'manual' : 'auto';
+      scanPaused = false; activeId = null;
+      modeBtn.textContent = scanMode === 'auto' ? '⚡ Авто' : scanMode === 'single' ? '⏸ Пауза' : '🎯 Ручной';
+      modeBtn.classList.toggle('manual', scanMode !== 'auto');
+      triggerBtn.style.display = scanMode === 'manual' ? 'inline-block' : 'none';
+      triggerBtn.textContent = '📸 Скан';
+      statusDot.className = 'dot ready';
+      statusText.textContent = 'ИИ активен';
+    });
+
+    triggerBtn.addEventListener('click', () => {
+      if (scanMode === 'single' && scanPaused) {
+        scanPaused = false; activeId = null;
+        triggerBtn.style.display = 'none';
+        statusDot.className = 'dot ready';
+        statusText.textContent = 'ИИ активен';
+      } else if (scanMode === 'manual') {
+        runStep(true);
+      }
+    });
+
+    beepBtn.classList.add('active');
+    beepBtn.addEventListener('click', () => {
+      beepOn = !beepOn;
+      beepBtn.textContent = beepOn ? '🔔' : '🔕';
+      beepBtn.classList.toggle('active', beepOn);
+      if (beepOn) beep();
     });
 
     voiceBtn.addEventListener('click', () => {
-      voiceEnabled = !voiceEnabled;
-      voiceBtn.textContent = voiceEnabled ? '🔊' : '🔇';
-      voiceBtn.classList.toggle('active', voiceEnabled);
-      if (voiceEnabled) {
-        const test = new SpeechSynthesisUtterance('Голосовой помощник включен');
-        test.lang = 'ru-RU';
-        window.speechSynthesis.speak(test);
-      }
+      voiceOn = !voiceOn;
+      voiceBtn.textContent = voiceOn ? '🔊' : '🔇';
+      voiceBtn.classList.toggle('active', voiceOn);
     });
 
-    flipCamBtn.addEventListener('click', async () => {
+    torchBtn.addEventListener('click', async () => {
+      if (!track) return;
+      torchOn = !torchOn;
+      try {
+        await track.applyConstraints({ advanced: [{ torch: torchOn }] });
+        torchBtn.classList.toggle('torch-on', torchOn);
+      } catch (_) { torchOn = false; alert('Фонарик недоступен'); }
+    });
+
+    flipBtn.addEventListener('click', () => {
       facingMode = facingMode === 'environment' ? 'user' : 'environment';
-      await setupCamera();
+      startCamera();
+    });
+
+    function renderStats() {
+      const targets = classes.filter(c => !c.isBg);
+      const total = targets.reduce((s, c) => s + (c.hits || 0), 0);
+      statsStrip.innerHTML = `<div class="stat-chip"><div style="font-size:11px;color:var(--sub)">Всего</div><div style="font-size:18px;font-weight:700;color:var(--accent)">${total}</div></div>` +
+        targets.map(c => `<div class="stat-chip"><div style="font-size:11px;color:var(--sub)">${c.name}</div><div style="font-size:18px;font-weight:700;color:var(--green)">${c.hits || 0}</div></div>`).join('');
+    }
+
+    function renderLogs() {
+      renderStats();
+      const total = classes.filter(c => !c.isBg).reduce((s, c) => s + (c.hits || 0), 0);
+      logCounter.style.display = total > 0 ? 'flex' : 'none';
+      logCounter.textContent = total > 99 ? '99+' : total;
+      logList.innerHTML = logs.length === 0
+        ? `<div style="text-align:center;color:var(--sub);padding:24px;font-size:13px;">Событий пока нет</div>`
+        : logs.map(l => `<div class="log-item"><div><div style="font-weight:600;font-size:14px">${l.label} #${l.num}</div><div style="font-size:11px;color:var(--sub)">${l.date} ${l.time}</div></div><div style="color:var(--green);font-weight:700">${l.conf}%</div></div>`).join('');
+    }
+
+    logBtn.addEventListener('click', () => { renderLogs(); logModal.classList.add('open'); });
+    closeLogBtn.addEventListener('click', () => logModal.classList.remove('open'));
+
+    document.getElementById('clearLogBtn').addEventListener('click', () => {
+      logs = []; classes.forEach(c => c.hits = 0); activeId = null;
+      renderClasses(); renderLogs(); saveState();
+    });
+
+    document.getElementById('csvBtn').addEventListener('click', () => {
+      if (!logs.length) return alert('Журнал пуст');
+      const csv = '﻿Дата;Время;Объект;Номер;Уверенность
+' + logs.map(l => `${l.date};${l.time};"${l.label}";${l.num};${l.conf}%`).join('
+');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'vision-ai-report.csv'; a.click();
     });
 
     document.getElementById('resetBtn').addEventListener('click', () => {
-      if (!classifier) return;
-      if (!confirm('Сбросить все обученные кадры, эталоны и счетчики?')) return;
-      classifier.clearAllClasses();
-      classes.forEach(c => {
-        c.count = 0;
-        c.hits = 0;
-        c.thumb = '';
-      });
-      activeClassId = null;
-      scanPaused = false;
-      updateScanModeUI();
-      renderClasses();
-      renderLogs();
+      if (!confirm('Сбросить всё обучение?')) return;
+      samples = []; logs = []; activeId = null;
+      classes.forEach(c => { c.count = 0; c.hits = 0; c.thumb = ''; });
+      predLabel.textContent = 'Ожидание примеров'; predConf.textContent = '0%'; predBar.style.width = '0%';
       predThumb.style.display = 'none';
-      predLabel.textContent = 'Ожидание примеров';
-      predConf.textContent = '0%';
-      predBar.style.width = '0%';
-      reticle.classList.remove('detected');
-      saveToIndexedDB();
+      renderClasses(); renderLogs(); saveState();
     });
 
+    // --- Автосохранение в localStorage + Экспорт/Импорт ---
+    function saveState() {
+      try {
+        localStorage.setItem('vision_ai_local_v1', JSON.stringify({ classes, samples, nextId, logs, threshold }));
+        dbStatus.textContent = 'Сохранено ✓';
+      } catch (_) { dbStatus.textContent = 'Память заполнена'; }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('vision_ai_local_v1');
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (d.classes) classes = d.classes;
+        if (d.samples) samples = d.samples;
+        if (d.nextId) nextId = d.nextId;
+        if (d.logs) logs = d.logs;
+        if (d.threshold) { threshold = d.threshold; threshSlider.value = threshold; threshVal.textContent = `${threshold}%`; threshMarker.style.left = `${threshold}%`; }
+        dbStatus.textContent = 'Восстановлено ✓';
+      } catch (_) {}
+    }
+
     document.getElementById('exportBtn').addEventListener('click', () => {
-      if (!classifier || classifier.getNumClasses() === 0) {
-        alert('Сначала обучите нейросеть хотя бы на одном объекте.');
-        return;
-      }
-      const payload = JSON.stringify({
-        classes,
-        nextClassId,
-        threshold: confidenceThreshold,
-        dataset: serializeDataset()
-      });
-      const blob = new Blob([payload], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
-      a.download = 'vision-ai-ultra-model.json';
-      a.click();
-      URL.revokeObjectURL(url);
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ classes, samples, nextId, threshold })], { type: 'application/json' }));
+      a.download = 'vision-ai-local.json'; a.click();
     });
 
     const fileInput = document.getElementById('fileInput');
     document.getElementById('importBtn').addEventListener('click', () => fileInput.click());
-
     fileInput.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (event) => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
         try {
-          const parsed = JSON.parse(event.target.result);
-          if (!parsed.classes || !parsed.dataset) throw new Error('Invalid format');
-          classes = parsed.classes.map(c => ({ hits: 0, thumb: '', ...c }));
-          nextClassId = parsed.nextClassId || classes.length;
-          if (parsed.threshold) updateThresholdUI(parsed.threshold);
-          applySerializedDataset(parsed.dataset);
-          renderClasses();
-          renderLogs();
-          saveToIndexedDB();
-          alert('Обученная модель успешно загружена!');
-        } catch (err) {
-          alert('Не удалось прочитать файл модели.');
-        }
+          const d = JSON.parse(ev.target.result);
+          classes = d.classes; samples = d.samples; nextId = d.nextId || classes.length;
+          renderClasses(); renderLogs(); saveState(); alert('Модель загружена!');
+        } catch (_) { alert('Ошибка файла'); }
       };
-      reader.readAsText(file);
+      r.readAsText(f);
     });
-
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
-    }
   </script>
 </body>
 </html>
