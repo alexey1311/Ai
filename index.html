@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>VisionAI Local</title>
+  <title>VisionAI v10</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -13,21 +13,23 @@
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
       overflow: hidden;
     }
-
-    /* Стартовый экран в обычном потоке (без fixed/backdrop-filter) */
     #startScreen {
       width: 100%; height: 100%; display: flex; flex-direction: column;
       align-items: center; justify-content: center; padding: 24px; text-align: center; gap: 16px;
       background: #000;
     }
+    .ver-pill {
+      background: rgba(48, 209, 88, 0.18); color: #30D158;
+      border: 1px solid rgba(48, 209, 88, 0.4);
+      padding: 5px 14px; border-radius: 99px; font-size: 13px; font-weight: 700;
+    }
     .start-btn {
-      display: inline-block; background: #0A84FF; color: #fff; border: none;
-      padding: 18px 34px; border-radius: 16px; font-size: 18px; font-weight: 700;
+      display: block; width: 100%; max-width: 290px;
+      background: #0A84FF; color: #fff; border: none;
+      padding: 18px 24px; border-radius: 18px; font-size: 18px; font-weight: 700;
       cursor: pointer; -webkit-appearance: none;
     }
-    .start-btn:active { background: #0066CC; }
-
-    /* Основной интерфейс (изначально выключен полностью через display: none) */
+    .start-btn:active { background: #005BB5; }
     #appScreen {
       display: none; width: 100%; height: 100%; flex-direction: column;
     }
@@ -134,18 +136,17 @@
 </head>
 <body>
 
-  <!-- Экран 1: Простой стартовый экран без наложений -->
   <div id="startScreen">
+    <div class="ver-pill">Сборка v10 — Автономная</div>
     <div style="font-size: 48px;">🧠</div>
     <div style="font-size: 22px; font-weight: 700;">VisionAI Local</div>
-    <div style="font-size: 13px; color: rgba(255,255,255,0.65); max-width: 280px;" id="overlayText">
-      Автономный ИИ-распознаватель. Работает прямо на процессоре iPhone без интернета.
+    <div style="font-size: 13px; color: rgba(255,255,255,0.7); max-width: 280px;" id="overlayText">
+      Работает на процессоре iPhone без интернета и серверов Google.
     </div>
-    <button type="button" class="start-btn" id="startBtn">📷 Запустить камеру</button>
-    <div style="font-size: 12px; color: #64D2FF; max-width: 290px;" id="debugInfo">Ожидание нажатия…</div>
+    <button type="button" class="start-btn" id="startBtn" onclick="startApp()">📷 Запустить камеру</button>
+    <div style="font-size: 13px; color: #64D2FF; max-width: 290px;" id="debugInfo">JS загружен ✓ Нажмите кнопку</div>
   </div>
 
-  <!-- Экран 2: Камера и нейросеть -->
   <div id="appScreen">
     <div class="camera-wrap">
       <video id="webcam" autoplay playsinline muted></video>
@@ -169,7 +170,7 @@
         <div class="zoom-pill">
           <span style="font-size:12px;">🔍</span>
           <input type="range" id="zoomSlider" min="1" max="4" step="0.1" value="1" />
-          <span class="zoom-label" id="zoomVal">1.0×</span>
+          <span class="zoom-label" id="zoomVal">1.0x</span>
         </div>
         <button type="button" class="mode-pill" id="modeBtn">⚡ Авто</button>
         <button type="button" class="scan-btn" id="triggerBtn">📸 Скан</button>
@@ -229,7 +230,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(function(regs) {
-        for (var i = 0; i < regs.length; i++) regs[i].unregister();
+        for (var i = 0; i < regs.length; i++) { regs[i].unregister(); }
       }).catch(function() {});
     }
 
@@ -303,12 +304,14 @@
     var nextId = 3;
     var logs = [];
 
-    function bootCamera() {
-      debugInfo.textContent = 'Нажато! Запрашиваем камеру…';
-      startBtn.textContent = '⏳ Подключение…';
+    function startApp() {
+      debugInfo.style.color = '#30D158';
+      debugInfo.textContent = 'Кнопка сработала! Запрос камеры...';
+      startBtn.textContent = '⏳ Подключение...';
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        debugInfo.textContent = 'Ошибка: getUserMedia недоступен (нужен HTTPS)';
+        debugInfo.style.color = '#FF453A';
+        debugInfo.textContent = 'Ошибка: страница открыта не через Safari (нет доступа к камере).';
         startBtn.textContent = '📷 Запустить камеру';
         return;
       }
@@ -336,12 +339,11 @@
         requestAnimationFrame(loop);
       }).catch(function(err) {
         startBtn.textContent = '🔄 Повторить';
-        debugInfo.textContent = 'Ошибка камеры: ' + (err.name || err.message);
-        overlayText.innerHTML = '<span style="color:#FF453A;font-weight:700;">Доступ к камере запрещён</span><br>Откройте Настройки iPhone → Safari → Камера → Разрешить.';
+        debugInfo.style.color = '#FF453A';
+        debugInfo.textContent = 'Отказ камеры: ' + (err.name || err.message);
+        overlayText.innerHTML = '<span style="color:#FF453A;font-weight:700;">Доступ к камере запрещен</span><br>Откройте Настройки iPhone -> Safari -> Камера -> Разрешить.';
       });
     }
-
-    startBtn.addEventListener('click', bootCamera);
 
     function extractFeatures() {
       var vw = video.videoWidth || 640;
@@ -446,7 +448,7 @@
       lastHitTime = now;
       cls.hits = (cls.hits || 0) + 1;
       var badge = document.getElementById('hits-' + cls.id);
-      if (badge) badge.textContent = '×' + cls.hits;
+      if (badge) badge.textContent = 'x' + cls.hits;
 
       logs.unshift({
         date: new Date().toLocaleDateString('ru-RU'),
@@ -504,7 +506,7 @@
         var btn = document.createElement('div');
         btn.className = 'class-btn';
         btn.innerHTML =
-          (!cls.isBg ? '<span class="hit-badge" id="hits-' + cls.id + '">×' + (cls.hits || 0) + '</span>' : '') +
+          (!cls.isBg ? '<span class="hit-badge" id="hits-' + cls.id + '">x' + (cls.hits || 0) + '</span>' : '') +
           (!cls.isBg ? '<span class="del-class" data-del="' + cls.id + '">✕</span>' : '') +
           (cls.thumb ? '<img class="class-thumb" src="' + cls.thumb + '" />' : '<div class="class-ph">' + (cls.isBg ? '🖼' : '📷') + '</div>') +
           '<span class="class-name">' + cls.name + '</span>' +
@@ -540,7 +542,7 @@
 
       var add = document.createElement('div');
       add.className = 'class-btn add-btn';
-      add.innerHTML = '<span style="font-size:22px;">＋</span><span style="font-size:12px;font-weight:600;">Добавить</span>';
+      add.innerHTML = '<span style="font-size:22px;">+</span><span style="font-size:12px;font-weight:600;">Добавить</span>';
       add.addEventListener('click', function() {
         var name = prompt('Название объекта:', 'Объект ' + classes.length);
         if (name && name.trim()) {
@@ -568,7 +570,7 @@
 
     zoomSlider.addEventListener('input', function(e) {
       zoom = Number(e.target.value);
-      zoomVal.textContent = zoom.toFixed(1) + '×';
+      zoomVal.textContent = zoom.toFixed(1) + 'x';
       var m = facingMode === 'user' ? -1 : 1;
       video.style.transform = 'scaleX(' + (m * zoom) + ') scaleY(' + zoom + ')';
     });
@@ -624,7 +626,7 @@
 
     flipBtn.addEventListener('click', function() {
       facingMode = facingMode === 'environment' ? 'user' : 'environment';
-      bootCamera();
+      startApp();
     });
 
     function renderStats() {
@@ -663,7 +665,7 @@
     });
 
     document.getElementById('resetBtn').addEventListener('click', function() {
-      if (!confirm('Сбросить всё обучение?')) return;
+      if (!confirm('Сбросить все обучение?')) return;
       samples = []; logs = []; activeId = null;
       classes.forEach(function(c) { c.count = 0; c.hits = 0; c.thumb = ''; });
       predLabel.textContent = 'Ожидание примеров'; predConf.textContent = '0%'; predBar.style.width = '0%';
@@ -673,14 +675,14 @@
 
     function saveState() {
       try {
-        localStorage.setItem('vision_ai_local_v2', JSON.stringify({ classes: classes, samples: samples, nextId: nextId, logs: logs, threshold: threshold }));
+        localStorage.setItem('vision_ai_local_v10', JSON.stringify({ classes: classes, samples: samples, nextId: nextId, logs: logs, threshold: threshold }));
         dbStatus.textContent = 'Сохранено ✓';
       } catch (e) { dbStatus.textContent = 'Память заполнена'; }
     }
 
     function loadState() {
       try {
-        var raw = localStorage.getItem('vision_ai_local_v2');
+        var raw = localStorage.getItem('vision_ai_local_v10');
         if (!raw) return;
         var d = JSON.parse(raw);
         if (d.classes) classes = d.classes;
@@ -695,7 +697,7 @@
     document.getElementById('exportBtn').addEventListener('click', function() {
       var a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify({ classes: classes, samples: samples, nextId: nextId, threshold: threshold })], { type: 'application/json' }));
-      a.download = 'vision-ai-local.json'; a.click();
+      a.download = 'vision-ai-v10.json'; a.click();
     });
 
     var fileInput = document.getElementById('fileInput');
