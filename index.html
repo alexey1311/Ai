@@ -184,7 +184,6 @@
       transform: translate(-50%, -50%) scale(1.03);
     }
 
-    /* Плавающая панель управления сканером (Зум + Режим триггера) */
     .cam-controls-bar {
       position: absolute;
       bottom: 28px;
@@ -448,7 +447,6 @@
       color: var(--accent);
     }
 
-    /* Миниатюра фото-эталона на карточке класса */
     .class-thumb {
       width: 32px;
       height: 32px;
@@ -658,7 +656,7 @@
     .loader-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.88);
+      background: rgba(0, 0, 0, 0.92);
       backdrop-filter: blur(16px);
       z-index: 100;
       display: flex;
@@ -679,6 +677,18 @@
       animation: spin 0.9s linear infinite;
     }
 
+    .retry-btn {
+      margin-top: 8px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     @keyframes spin {
       to { transform: rotate(360deg); }
     }
@@ -687,10 +697,10 @@
 <body>
 
   <div class="loader-overlay" id="loader">
-    <div class="spinner"></div>
-    <div style="font-size: 18px; font-weight: 700;">Загрузка нейросети MobileNet…</div>
-    <div style="font-size: 13px; color: var(--subtext); max-width: 280px;">
-      Веса модели загружаются локально в память смартфона.
+    <div class="spinner" id="loaderSpinner"></div>
+    <div style="font-size: 18px; font-weight: 700;" id="loaderTitle">Запуск камеры и нейросети…</div>
+    <div style="font-size: 13px; color: var(--subtext); max-width: 300px;" id="loaderSub">
+      Шаг 1/2: Подключение камеры iPhone…
     </div>
   </div>
 
@@ -715,7 +725,6 @@
       </div>
     </div>
 
-    <!-- Зум + переключение режима Авто / По нажатию (ручной триггер) -->
     <div class="cam-controls-bar">
       <div class="zoom-pill">
         <span style="font-size:12px;">🔍</span>
@@ -783,6 +792,9 @@
   <script>
     const video = document.getElementById('webcam');
     const loader = document.getElementById('loader');
+    const loaderTitle = document.getElementById('loaderTitle');
+    const loaderSub = document.getElementById('loaderSub');
+    const loaderSpinner = document.getElementById('loaderSpinner');
     const statusDot = document.getElementById('statusDot');
     const statusText = document.getElementById('statusText');
     const predLabel = document.getElementById('predLabel');
@@ -811,13 +823,11 @@
     const logCounter = document.getElementById('logCounter');
     const statsStrip = document.getElementById('statsStrip');
 
-    // Canvas для обрезки под зум
     const cropCanvas = document.createElement('canvas');
     cropCanvas.width = 224;
     cropCanvas.height = 224;
     const cropCtx = cropCanvas.getContext('2d');
 
-    // Canvas для создания компактной миниатюры фото-эталона (96x96 JPEG)
     const thumbCanvas = document.createElement('canvas');
     thumbCanvas.width = 96;
     thumbCanvas.height = 96;
@@ -833,7 +843,6 @@
     let currentZoom = 1.0;
     let confidenceThreshold = 85;
 
-    // Режимы сканирования: 'auto' (непрерывный), 'single' (автопауза после находки), 'manual' (по кнопке Скан)
     let scanMode = 'auto';
     let scanPaused = false;
 
@@ -846,7 +855,6 @@
     let activeClassId = null;
     let lastTriggerTime = 0;
 
-    // { id, name, count, hits, thumb (dataURL), isBackground }
     let classes = [
       { id: 0, name: 'Фон / Пусто', count: 0, hits: 0, thumb: '', isBackground: true },
       { id: 1, name: 'Объект 1', count: 0, hits: 0, thumb: '', isBackground: false },
@@ -855,7 +863,20 @@
     let nextClassId = 3;
     let detectionLogs = [];
 
-    // --- Создание миниатюры-эталона из текущего кадра ---
+    function withTimeout(promise, ms, errMessage) {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error(errMessage)), ms))
+      ]);
+    }
+
+    function showLoaderError(title, details) {
+      loaderSpinner.style.display = 'none';
+      loaderTitle.style.color = '#FF453A';
+      loaderTitle.textContent = title;
+      loaderSub.innerHTML = `${details}<br><button class="retry-btn" onclick="location.reload()">Повторить запуск</button>`;
+    }
+
     function captureThumbnailDataURL() {
       try {
         const vw = video.videoWidth || 640;
@@ -879,7 +900,6 @@
       }
     }
 
-    // --- Управление режимами сканирования (Авто / Автопауза / Ручной триггер) ---
     function updateScanModeUI() {
       scanPaused = false;
       statusDot.className = 'dot ready';
@@ -913,7 +933,6 @@
 
     manualTriggerBtn.addEventListener('click', async () => {
       if (scanMode === 'single' && scanPaused) {
-        // Продолжить сканирование после автопаузы
         scanPaused = false;
         activeClassId = null;
         reticle.classList.remove('detected');
@@ -928,7 +947,6 @@
       }
     });
 
-    // --- Звуковой сигнал (Web Audio API) и виброотклик ---
     function playBeepFeedback() {
       if (!beepEnabled) return;
       try {
@@ -970,7 +988,6 @@
       saveToIndexedDB();
     });
 
-    // --- IndexedDB ---
     const DB_NAME = 'VisionAIProDB';
     const DB_VERSION = 1;
 
@@ -1053,7 +1070,6 @@
       }
     }
 
-    // --- Порог срабатывания ---
     function updateThresholdUI(val) {
       confidenceThreshold = Number(val);
       thresholdSlider.value = confidenceThreshold;
@@ -1069,7 +1085,6 @@
       saveToIndexedDB();
     });
 
-    // --- Рендер динамической сетки классов с фото-эталонами ---
     function renderClasses() {
       classesGrid.innerHTML = '';
 
@@ -1098,7 +1113,6 @@
           trainingClassId = cls.id;
           btn.classList.add('training');
 
-          // Захватываем фото-эталон при обучении
           const shot = captureThumbnailDataURL();
           if (shot) {
             cls.thumb = shot;
@@ -1198,7 +1212,6 @@
       }[m]));
     }
 
-    // --- Камера, фонарик и зум ---
     function updateVideoTransform() {
       const mirror = facingMode === 'user' ? -1 : 1;
       const visualScale = hardwareZoomSupported ? 1 : currentZoom;
@@ -1241,6 +1254,10 @@
     });
 
     async function setupCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('Браузер заблокировал доступ к камере (требуется HTTPS).');
+      }
+
       if (currentStream) {
         currentStream.getTracks().forEach(track => track.stop());
       }
@@ -1255,7 +1272,12 @@
           height: { ideal: 480 }
         }
       };
-      currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+
+      currentStream = await withTimeout(
+        navigator.mediaDevices.getUserMedia(constraints),
+        12000,
+        'Истекло время ожидания разрешения камеры.'
+      );
       video.srcObject = currentStream;
       videoTrack = currentStream.getVideoTracks()[0];
 
@@ -1280,12 +1302,7 @@
       zoomValue.textContent = '1.0×';
       updateVideoTransform();
 
-      return new Promise(resolve => {
-        video.onloadedmetadata = () => {
-          video.play();
-          resolve();
-        };
-      });
+      await video.play().catch(() => {});
     }
 
     function getProcessedInput() {
@@ -1305,9 +1322,33 @@
 
     async function initAI() {
       try {
+        if (typeof tf === 'undefined' || typeof mobilenet === 'undefined' || typeof knnClassifier === 'undefined') {
+          showLoaderError(
+            'Не загрузились библиотеки ИИ',
+            'Не удалось скачать скрипты TensorFlow.js с CDN. Проверьте интернет или отключите VPN / блокировщик контента в Safari.'
+          );
+          return;
+        }
+
+        loaderSub.textContent = 'Шаг 1/3: Подключение камеры…';
         await setupCamera();
+
+        loaderSub.textContent = 'Шаг 2/3: Настройка движка WebGL / CPU…';
+        try {
+          await tf.setBackend('webgl');
+          await tf.ready();
+        } catch (_) {
+          await tf.setBackend('cpu');
+          await tf.ready();
+        }
+
+        loaderSub.textContent = 'Шаг 3/3: Загрузка весов MobileNet (около 5 МБ)…';
         classifier = knnClassifier.create();
-        net = await mobilenet.load({ version: 2, alpha: 1.0 });
+        net = await withTimeout(
+          mobilenet.load({ version: 2, alpha: 0.5 }),
+          25000,
+          'Таймаут загрузки весов модели. Возможна блокировка storage.googleapis.com.'
+        );
 
         const saved = await loadFromIndexedDB();
         if (saved && saved.classes) {
@@ -1331,9 +1372,11 @@
 
         requestAnimationFrame(predictLoop);
       } catch (err) {
-        loader.innerHTML = `<div style="color:#FF453A;font-weight:700;font-size:18px;">Ошибка доступа к камере или WebGL</div>
-        <div style="color:#aaa;font-size:13px;max-width:300px;">Убедитесь, что страница открыта по HTTPS и разрешен доступ к камере в настройках Safari.</div>`;
         console.error(err);
+        showLoaderError(
+          'Ошибка запуска ИИ',
+          `${err.message || err}<br><span style="font-size:11px;opacity:0.8;">Проверьте доступ к камере в Safari и подключение к сети.</span>`
+        );
       }
     }
 
@@ -1353,7 +1396,7 @@
     }
 
     async function runSingleInference(isManualClick = false) {
-      if (!classifier || classifier.getNumClasses() === 0 || video.readyState !== 4) {
+      if (!classifier || classifier.getNumClasses() === 0 || video.readyState < 2) {
         if (isManualClick) alert('Сначала обучите хотя бы один класс.');
         return;
       }
@@ -1438,7 +1481,6 @@
         window.speechSynthesis.speak(utterance);
       }
 
-      // Если включен режим автопаузы — замораживаем сканер до нажатия "Дальше"
       if (scanMode === 'single') {
         scanPaused = true;
         statusDot.className = 'dot paused';
