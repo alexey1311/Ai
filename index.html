@@ -21,7 +21,7 @@
       --text: #fff;
       --sub: rgba(235, 235, 245, 0.6);
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; margin: 0; padding: 0; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
     body {
       background: var(--bg); color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
@@ -37,7 +37,7 @@
     }
     .badge {
       display: inline-flex; align-items: center; gap: 6px;
-      background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      background: var(--glass);
       border: 1px solid var(--border); padding: 6px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;
     }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); }
@@ -45,7 +45,7 @@
     .top-actions { display: flex; gap: 6px; }
     .icon-btn {
       position: relative; width: 34px; height: 34px; border-radius: 50%;
-      background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      background: var(--glass);
       border: 1px solid var(--border); color: #fff; font-size: 14px;
       display: flex; align-items: center; justify-content: center; cursor: pointer;
     }
@@ -69,12 +69,11 @@
     }
     .zoom-pill {
       display: flex; align-items: center; gap: 8px; background: var(--glass);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
       border: 1px solid var(--border); padding: 6px 12px; border-radius: 99px; flex: 1; max-width: 210px;
     }
     .zoom-label { font-size: 11px; font-weight: 700; color: var(--orange); min-width: 32px; text-align: center; }
     .mode-pill {
-      background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      background: var(--glass);
       border: 1px solid var(--border); color: #fff; font-size: 11px; font-weight: 700;
       padding: 8px 12px; border-radius: 99px; cursor: pointer;
     }
@@ -110,6 +109,7 @@
       position: relative; background: rgba(255,255,255,0.08); border: 1px solid var(--border);
       border-radius: 16px; padding: 8px 6px; color: #fff; display: flex; flex-direction: column;
       align-items: center; justify-content: center; gap: 3px; cursor: pointer; min-height: 82px;
+      user-select: none; -webkit-user-select: none;
     }
     .class-btn.training { background: rgba(10,132,255,0.45); border-color: var(--accent); }
     .class-btn.add-btn { border-style: dashed; color: var(--accent); background: rgba(255,255,255,0.03); }
@@ -123,16 +123,25 @@
     .footer { display: flex; gap: 8px; }
     .sec-btn { flex: 1; padding: 10px 6px; border-radius: 14px; border: 1px solid var(--border); background: rgba(255,255,255,0.07); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; }
     .sec-btn.danger { color: var(--red); }
+
+    /* Стартовый экран с высоким z-index и явным кликом */
     .overlay {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.94); z-index: 100;
+      position: fixed; inset: 0; background: #000000; z-index: 9999;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       padding: 24px; text-align: center; gap: 16px;
+      pointer-events: auto; touch-action: manipulation;
     }
     .start-btn {
-      background: var(--accent); color: #fff; border: none; padding: 15px 28px;
-      border-radius: 16px; font-size: 16px; font-weight: 700; cursor: pointer;
+      background: var(--accent); color: #fff; border: none; padding: 16px 32px;
+      border-radius: 16px; font-size: 17px; font-weight: 700; cursor: pointer;
+      pointer-events: auto; touch-action: manipulation;
+      box-shadow: 0 6px 24px rgba(10, 132, 255, 0.45);
     }
-    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 80; display: none; align-items: flex-end; }
+    .start-btn:active {
+      transform: scale(0.96);
+      background: #0066CC;
+    }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 80; display: none; align-items: flex-end; }
     .modal.open { display: flex; }
     .modal-sheet {
       width: 100%; max-height: 82dvh; background: #1C1C1E; border-radius: 26px 26px 0 0;
@@ -147,12 +156,13 @@
 <body>
 
   <div class="overlay" id="startOverlay">
-    <div style="font-size: 42px;">🧠</div>
-    <div style="font-size: 21px; font-weight: 700;">VisionAI Local</div>
+    <div style="font-size: 46px;">🧠</div>
+    <div style="font-size: 22px; font-weight: 700;">VisionAI Local</div>
     <div style="font-size: 13px; color: var(--sub); max-width: 290px;" id="overlayText">
       100% автономный ИИ-распознаватель. Работает прямо на процессоре iPhone без интернета и серверов Google.
     </div>
-    <button class="start-btn" id="startBtn">📷 Запустить камеру</button>
+    <button type="button" class="start-btn" id="startBtn" onclick="window.bootVisionAI()">📷 Запустить камеру</button>
+    <div style="font-size: 11px; color: var(--sub); max-width: 280px;" id="debugInfo">Статус: готов к нажатию</div>
   </div>
 
   <div class="camera-wrap">
@@ -165,11 +175,11 @@
         <span id="statusText">Готов к запуску</span>
       </div>
       <div class="top-actions">
-        <button class="icon-btn" id="torchBtn">🔦</button>
-        <button class="icon-btn" id="beepBtn">🔔</button>
-        <button class="icon-btn" id="voiceBtn">🔇</button>
-        <button class="icon-btn" id="logBtn">📋<span class="log-counter" id="logCounter">0</span></button>
-        <button class="icon-btn" id="flipBtn">🔄</button>
+        <button type="button" class="icon-btn" id="torchBtn">🔦</button>
+        <button type="button" class="icon-btn" id="beepBtn">🔔</button>
+        <button type="button" class="icon-btn" id="voiceBtn">🔇</button>
+        <button type="button" class="icon-btn" id="logBtn">📋<span class="log-counter" id="logCounter">0</span></button>
+        <button type="button" class="icon-btn" id="flipBtn">🔄</button>
       </div>
     </div>
 
@@ -179,8 +189,8 @@
         <input type="range" id="zoomSlider" min="1" max="4" step="0.1" value="1" />
         <span class="zoom-label" id="zoomVal">1.0×</span>
       </div>
-      <button class="mode-pill" id="modeBtn">⚡ Авто</button>
-      <button class="scan-btn" id="triggerBtn">📸 Скан</button>
+      <button type="button" class="mode-pill" id="modeBtn">⚡ Авто</button>
+      <button type="button" class="scan-btn" id="triggerBtn">📸 Скан</button>
     </div>
   </div>
 
@@ -211,9 +221,9 @@
     <div class="classes-grid" id="classesGrid"></div>
 
     <div class="footer">
-      <button class="sec-btn" id="exportBtn">💾 Экспорт</button>
-      <button class="sec-btn" id="importBtn">📂 Загрузить</button>
-      <button class="sec-btn danger" id="resetBtn">🗑 Сброс</button>
+      <button type="button" class="sec-btn" id="exportBtn">💾 Экспорт</button>
+      <button type="button" class="sec-btn" id="importBtn">📂 Загрузить</button>
+      <button type="button" class="sec-btn danger" id="resetBtn">🗑 Сброс</button>
       <input type="file" id="fileInput" accept=".json" style="display:none" />
     </div>
   </div>
@@ -222,19 +232,18 @@
     <div class="modal-sheet">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <div style="font-size:18px;font-weight:700;">Счетчик и журнал</div>
-        <button class="icon-btn" id="closeLogBtn">✕</button>
+        <button type="button" class="icon-btn" id="closeLogBtn">✕</button>
       </div>
       <div class="stats-strip" id="statsStrip"></div>
       <div class="log-list" id="logList"></div>
       <div class="footer">
-        <button class="sec-btn" id="csvBtn">📊 Скачать CSV</button>
-        <button class="sec-btn danger" id="clearLogBtn">🧹 Очистить</button>
+        <button type="button" class="sec-btn" id="csvBtn">📊 Скачать CSV</button>
+        <button type="button" class="sec-btn danger" id="clearLogBtn">🧹 Очистить</button>
       </div>
     </div>
   </div>
 
   <script>
-    // Принудительно удаляем старый Service Worker, чтобы Safari не держал зависший кэш
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => {
         regs.forEach(r => r.unregister());
@@ -245,6 +254,7 @@
     const startOverlay = document.getElementById('startOverlay');
     const startBtn = document.getElementById('startBtn');
     const overlayText = document.getElementById('overlayText');
+    const debugInfo = document.getElementById('debugInfo');
     const statusDot = document.getElementById('statusDot');
     const statusText = document.getElementById('statusText');
     const reticle = document.getElementById('reticle');
@@ -275,7 +285,6 @@
     const statsStrip = document.getElementById('statsStrip');
     const logList = document.getElementById('logList');
 
-    // Холст 16x16 для мгновенного извлечения пространственно-цветового вектора признаков (768 чисел)
     const featCanvas = document.createElement('canvas');
     featCanvas.width = 16;
     featCanvas.height = 16;
@@ -292,18 +301,18 @@
     let zoom = 1.0;
     let torchOn = false;
     let threshold = 80;
-    let scanMode = 'auto'; // auto | single | manual
+    let scanMode = 'auto';
     let scanPaused = false;
     let beepOn = true;
     let voiceOn = false;
     let audioCtx = null;
+    let isBooting = false;
 
     let trainingId = null;
     let trainTimer = null;
     let activeId = null;
     let lastHitTime = 0;
 
-    // Модель в памяти: samples = [{ classId, vec }]
     let classes = [
       { id: 0, name: 'Фон / Пусто', count: 0, hits: 0, thumb: '', isBg: true },
       { id: 1, name: 'Объект 1', count: 0, hits: 0, thumb: '', isBg: false },
@@ -313,7 +322,6 @@
     let nextId = 3;
     let logs = [];
 
-    // --- Автономный экстрактор признаков из центральной зоны прицела (RGB + локальные контрасты) ---
     function extractFeatures() {
       const vw = video.videoWidth || 640;
       const vh = video.videoHeight || 480;
@@ -324,7 +332,6 @@
       featCtx.drawImage(video, sx, sy, side, side, 0, 0, 16, 16);
       const data = featCtx.getImageData(0, 0, 16, 16).data;
 
-      // Нормализованный вектор: 16x16x3 (цвет с подавлением яркости) + 16x16 градиенты формы
       const vec = new Float32Array(16 * 16 * 4);
       let norm = 0;
 
@@ -334,12 +341,10 @@
         const b = data[i * 4 + 2] / 255;
         const lum = 0.299 * r + 0.587 * g + 0.114 * b;
 
-        // Хроматические компоненты (устойчивы к перепадам освещения)
         const c1 = r - lum;
         const c2 = g - lum;
         const c3 = b - lum;
 
-        // Локальный градиент (контур объекта)
         const nextIdx = (i + 1 < 256) ? (i + 1) * 4 : i * 4;
         const nextLum = (0.299 * data[nextIdx] + 0.587 * data[nextIdx + 1] + 0.114 * data[nextIdx + 2]) / 255;
         const grad = (lum - nextLum) * 1.5;
@@ -357,7 +362,6 @@
       return vec;
     }
 
-    // KNN-классификатор по косинусному сходству
     function classify(vec) {
       if (samples.length === 0) return null;
       const scored = samples.map(s => {
@@ -403,19 +407,29 @@
       } catch (_) { return ''; }
     }
 
-    // --- Запуск камеры по нажатию ---
-    async function startCamera() {
-      startBtn.disabled = true;
-      startBtn.textContent = 'Подключение…';
+    window.bootVisionAI = async function() {
+      if (isBooting) return;
+      isBooting = true;
+      startBtn.textContent = '⏳ Запрос камеры...';
+      debugInfo.textContent = 'Нажатие зафиксировано! Запрашиваем камеру у Safari...';
+
       try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('Браузер не поддерживает getUserMedia или страница открыта без HTTPS.');
+        }
+
         if (stream) stream.getTracks().forEach(t => t.stop());
+
         try {
           stream = await navigator.mediaDevices.getUserMedia({
-            audio: false, video: { facingMode: { ideal: facingMode } }
+            audio: false,
+            video: { facingMode: { ideal: facingMode } }
           });
-        } catch (_) {
+        } catch (e1) {
+          debugInfo.textContent = 'Пробуем запасной режим камеры...';
           stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
         }
+
         video.srcObject = stream;
         track = stream.getVideoTracks()[0];
         await video.play().catch(() => {});
@@ -428,15 +442,18 @@
         renderLogs();
         requestAnimationFrame(loop);
       } catch (err) {
-        startBtn.disabled = false;
-        startBtn.textContent = '🔄 Повторить';
-        overlayText.innerHTML = `<span style="color:#FF453A">Нет доступа к камере.</span><br>Откройте Настройки iPhone → Safari → Камера и выберите «Разрешить».`;
+        isBooting = false;
+        startBtn.textContent = '🔄 Повторить запуск';
+        debugInfo.textContent = 'Ошибка: ' + (err.message || err.name || 'нет доступа');
+        overlayText.innerHTML = `<span style="color:#FF453A;font-weight:700;">Не удалось открыть камеру</span><br>${err.message || ''}<br><br>Проверьте: <b>Настройки iPhone → Safari → Камера → Разрешить</b>.`;
       }
-    }
+    };
 
-    startBtn.addEventListener('click', startCamera);
+    startBtn.addEventListener('touchend', function(e) {
+      e.preventDefault();
+      window.bootVisionAI();
+    }, { passive: false });
 
-    // --- Основной цикл распознавания ---
     function loop() {
       if (scanMode !== 'manual' && !scanPaused && samples.length > 0 && video.readyState >= 2) {
         runStep(false);
@@ -530,7 +547,6 @@
       if (navigator.vibrate) navigator.vibrate(40);
     }
 
-    // --- Обучение классов ---
     function addSample(id) {
       if (video.readyState < 2) return;
       const vec = extractFeatures();
@@ -614,7 +630,6 @@
       }
     });
 
-    // --- Управление UI ---
     zoomSlider.addEventListener('input', (e) => {
       zoom = Number(e.target.value);
       zoomVal.textContent = `${zoom.toFixed(1)}×`;
@@ -676,7 +691,8 @@
 
     flipBtn.addEventListener('click', () => {
       facingMode = facingMode === 'environment' ? 'user' : 'environment';
-      startCamera();
+      isBooting = false;
+      window.bootVisionAI();
     });
 
     function renderStats() {
@@ -723,7 +739,6 @@
       renderClasses(); renderLogs(); saveState();
     });
 
-    // --- Автосохранение в localStorage + Экспорт/Импорт ---
     function saveState() {
       try {
         localStorage.setItem('vision_ai_local_v1', JSON.stringify({ classes, samples, nextId, logs, threshold }));
